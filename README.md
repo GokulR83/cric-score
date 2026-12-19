@@ -25,12 +25,34 @@ Every push to `main` builds a debug APK and publishes it to the `latest` GitHub 
 4. After installation finishes, long-press an empty area on your home screen, tap **Widgets**, find **Cricket Widget**, and drag the 4x3 widget onto your home screen.
 5. Tap `↻` on the widget to advance the sample match.
 
+## Live Data Setup (Cloudflare Worker)
+
+The `worker/` directory contains a TypeScript Cloudflare Worker that holds your CricketData.org API key as a secret, caches responses for 20 seconds, and serves normalized JSON at `/matches` and `/score`.
+
+1. Install dependencies and log in to Cloudflare (free tier):
+   ```powershell
+   cd worker
+   npm install
+   npx wrangler login
+   ```
+2. Store your API key as a Worker secret (never commit it):
+   ```powershell
+   npx wrangler secret put CRICKETDATA_API_KEY
+   ```
+3. Deploy the Worker:
+   ```powershell
+   npx wrangler deploy
+   ```
+4. Copy the `https://cric-score-worker.<your-subdomain>.workers.dev` URL into the **Cricket Widget** app (or the widget setup screen when adding a widget), uncheck **Use sample data**, and tap **Save & Refresh Widgets**.
+
 ## Project Structure
 
 - `app/src/main/java/com/gokul/cricketwidget/CricketWidget.kt` — Jetpack Glance widget & `CricketWidgetReceiver`
-- `app/src/main/java/com/gokul/cricketwidget/MainActivity.kt` — Minimal launcher activity
-- `app/src/main/res/xml/cricket_widget_info.xml` — 4x3 app widget provider metadata
+- `app/src/main/java/com/gokul/cricketwidget/ScoreRepository.kt` — Worker API client, `LiveScore` model, and sample-data fallback
+- `app/src/main/java/com/gokul/cricketwidget/ScoreSyncWorker.kt` — `WorkManager` 15-minute background refresh fallback
+- `app/src/main/java/com/gokul/cricketwidget/CricketWidgetConfigureActivity.kt` — Per-widget live match & favorite team setup screen
+- `app/src/main/java/com/gokul/cricketwidget/MainActivity.kt` — App settings screen (Worker URL & sample-mode toggle)
+- `worker/src/index.ts` — Cloudflare Worker API proxy with 20s caching
 - `docs/index.html` — Static design preview (sample data only)
 - `.github/workflows/build-apk.yml` — Builds debug APK and updates the `latest` GitHub Release
 - `.github/workflows/pages.yml` — Deploys `docs/` to GitHub Pages
-- `scripts/inspect-cricapi.mjs` — Phase 2 inspection script for CricketData.org API fields
