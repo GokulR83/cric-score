@@ -6,7 +6,7 @@ Android home-screen live cricket score widget built with Jetpack Glance (`minSdk
 
 Once GitHub Pages is enabled in repository settings (`Settings -> Pages -> Source: GitHub Actions`), the interactive sample-data preview is available at:
 
-- `https://<your-github-username>.github.io/<your-repo-name>/`
+- `https://GokulR83.github.io/cric-score/`
 
 (The preview uses sample data only and contains no API keys.)
 
@@ -14,7 +14,7 @@ Once GitHub Pages is enabled in repository settings (`Settings -> Pages -> Sourc
 
 Every push to `main` builds a debug APK and publishes it to the `latest` GitHub Release:
 
-- Stable APK link: `https://github.com/<your-github-username>/<your-repo-name>/releases/download/latest/cricket-widget-debug.apk`
+- Stable APK link: `https://github.com/GokulR83/cric-score/releases/download/latest/cricket-widget-debug.apk`
 - Or open the **Actions** tab, select the latest **Build Debug APK** run, and download the `cricket-widget-debug-apk` artifact.
 
 ## How to install the APK
