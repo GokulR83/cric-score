@@ -1,7 +1,7 @@
 /*
- * Final live cricket home-screen widget (Jetpack Glance), sample data version.
- * Tap the refresh button to bowl the next ball. Replace Score.next() with real API data later.
- * Android widgets cannot animate, so the red Live dot is static here.
+ * Final live cricket home-screen widget (Jetpack Glance).
+ * Supports live data via the Cloudflare Worker, plus sample-data fallback.
+ * Android widgets cannot animate, so the red Live dot stays static.
  */
 package com.gokul.cricketwidget
 
@@ -22,64 +22,28 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.layout.*
 import androidx.glance.text.*
 import androidx.glance.unit.ColorProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
-private const val BAT = "IND"
-private const val BOW = "AUS"
-private const val TARGET = 168
-private val BATTERS = listOf("Kohli", "Pant")
-private val BOWLERS = listOf("Starc", "Cummins")
-private val SCORE_KEY = stringPreferencesKey("score")
+val SCORE_JSON_KEY = stringPreferencesKey("score_json")
+val MATCH_ID_KEY = stringPreferencesKey("match_id")
+val TEAM_CODE_KEY = stringPreferencesKey("team_code")
+val MODE_KEY = stringPreferencesKey("mode") // "match", "team", or "sample"
+val ERROR_KEY = stringPreferencesKey("error_msg")
+
 private val RED = Color(0xFFE5483F)
 
 private class Theme(val b: Color, val a: Color, val t: Color, val m: Color)
+private val DEFAULT_THEME = Theme(Color(0xFF12306B), Color(0xFFFFB347), Color(0xFFF3F6FF), Color(0xFF9DB4E6))
 private val THEMES = mapOf(
-    "IND" to Theme(Color(0xFF12306B), Color(0xFFFFB347), Color(0xFFF3F6FF), Color(0xFF9DB4E6)),
+    "IND" to DEFAULT_THEME,
     "AUS" to Theme(Color(0xFF0B5D3B), Color(0xFFFFCD00), Color(0xFFF7FBF0), Color(0xFFA9D4B9)),
     "CSK" to Theme(Color(0xFFF5C400), Color(0xFF1B2A6B), Color(0xFF1B1B1B), Color(0xFF5B4F00)),
     "MI" to Theme(Color(0xFF0A3A7A), Color(0xFF4CC3FF), Color(0xFFF2F8FF), Color(0xFF8DB6E8)),
     "ENG" to Theme(Color(0xFF14224D), Color(0xFFFF5C7A), Color(0xFFF4F5FB), Color(0xFF9AA6D0)),
     "PAK" to Theme(Color(0xFF0E5A2D), Color(0xFFB8F26B), Color(0xFFF2FBF2), Color(0xFF9FD3AD)),
 )
-
-data class Score(
-    val runs: Int = 0, val wkts: Int = 0, val balls: Int = 0, val on: Int = 0, val last: Int = 0,
-    val r: List<Int> = listOf(0, 0), val b: List<Int> = listOf(0, 0),
-    val cur: List<String> = emptyList(), val prev: List<String> = emptyList(),
-    val bo: List<Int> = List(6) { 0 }, // per bowler: wickets, runs, balls
-) {
-    fun encode() = listOf(
-        runs, wkts, balls, on, last, r.joinToString(" "), b.joinToString(" "),
-        cur.joinToString(" "), prev.joinToString(" "), bo.joinToString(" "),
-    ).joinToString(",")
-
-    // Sample data. Replace with values from a cricket API once you have a key.
-    fun next(): Score {
-        if (wkts >= 10 || balls >= 120 || runs >= TARGET) return this
-        var c = cur; var p = prev
-        if (c.size == 6) { p = c; c = emptyList() }
-        val o = listOf("0", "0", "1", "1", "1", "2", "4", "4", "6", "W").random()
-        val bi = (balls / 6) % 2
-        val rr = r.toMutableList(); val bb = b.toMutableList(); val bw = bo.toMutableList()
-        bb[on]++; bw[bi * 3 + 2]++
-        var w = wkts; var st = on; var run = 0
-        if (o == "W") { w++; bw[bi * 3]++; rr[on] = 0; bb[on] = 0 }
-        else { run = o.toInt(); bw[bi * 3 + 1] += run; rr[on] += run; if (run % 2 == 1) st = 1 - st }
-        val n = balls + 1
-        if (n % 6 == 0) st = 1 - st
-        return copy(runs = runs + run, wkts = w, balls = n, on = st, last = bi, r = rr, b = bb, cur = c + o, prev = p, bo = bw)
-    }
-
-    companion object {
-        fun decode(s: String?): Score {
-            if (s.isNullOrEmpty()) return Score()
-            val p = s.split(",")
-            fun ints(x: String) = x.split(" ").map { it.toInt() }
-            fun words(x: String) = x.split(" ").filter { it.isNotBlank() }
-            return Score(p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].toInt(), p[4].toInt(),
-                ints(p[5]), ints(p[6]), words(p[7]), words(p[8]), ints(p[9]))
-        }
-    }
-}
 
 private fun cp(c: Color) = ColorProvider(c)
 private fun ts(c: Color, size: Int, bold: Boolean = false) =
@@ -98,7 +62,7 @@ private fun Pill(text: String, bg: Color, fg: Color) =
 private fun Line(th: Theme, left: String, right: String, marker: Boolean? = null) {
     Row(GlanceModifier.fillMaxWidth().padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
         if (marker != null) { Dot(if (marker) th.a else Color.Transparent); Spacer(GlanceModifier.width(6.dp)) }
-        Text(left, style = ts(th.t, 14))
+        Text(left, style = ts(th.t, 14), maxLines = 1)
         Spacer(GlanceModifier.defaultWeight())
         Text(right, style = ts(th.m, 14))
     }
@@ -120,23 +84,48 @@ private fun OverRow(th: Theme, label: String, balls: List<String>, trailing: @Co
 class CricketWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
-            val s = Score.decode(currentState<Preferences>()[SCORE_KEY])
-            val th = THEMES.getValue(BAT)
-            val need = TARGET - s.runs; val left = 120 - s.balls
-            val won = need <= 0; val over = s.wkts >= 10 || left <= 0
-            val live = !won && !over
-            val big = when { won -> "$BAT won"; over -> "$BOW won"; else -> "Need $need" }
+            val prefs = currentState<Preferences>()
+            val s = LiveScore.fromJsonString(prefs[SCORE_JSON_KEY])
+            val err = prefs[ERROR_KEY]
+            val th = THEMES[s.bat] ?: DEFAULT_THEME
+
+            val chase = s.target > 0
+            val need = s.target - s.runs
+            val left = if (s.maxBalls > 0) (s.maxBalls - s.balls).coerceAtLeast(0) else 0
+            val won = chase && need <= 0
+            val over = s.ended || s.wkts >= 10 || (s.maxBalls > 0 && left <= 0)
+            val live = s.live && !won && !over
+            val crr = if (s.balls > 0) s.runs / (s.balls / 6.0) else 0.0
+
+            val big = when {
+                !live && chase -> if (won) "${s.bat} won" else "${s.bow} won"
+                !live -> "Final"
+                chase -> "Need $need"
+                s.maxBalls > 0 -> "CRR ${"%.2f".format(crr)}"
+                else -> "Live"
+            }
+            val sub = when {
+                !live -> s.statusText.takeIf { it.isNotBlank() }?.take(22) ?: ""
+                chase -> "from $left balls"
+                s.maxBalls > 0 -> "Proj ${(crr * (s.maxBalls / 6.0)).roundToInt()}"
+                else -> ""
+            }
+
             val ov = "${s.balls / 6}.${s.balls % 6}"
             val pr = s.prev.sumOf { it.toIntOrNull() ?: 0 }
             val pw = s.prev.count { it == "W" }
+
             Column(GlanceModifier.fillMaxSize().background(th.b).cornerRadius(24.dp)) {
                 Row(GlanceModifier.fillMaxWidth().background(th.a).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(GlanceModifier.defaultWeight()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Pill(BAT, th.b, th.a)
-                            Text("  vs $BOW  ", style = ts(th.b, 13))
+                            Pill(s.bat, th.b, th.a)
+                            Text("  vs ${s.bow}  ", style = ts(th.b, 13))
                             if (live) { Dot(RED); Spacer(GlanceModifier.width(4.dp)) }
                             Text(if (live) "Live" else "Final", style = ts(th.b, 12))
+                            if (!err.isNullOrBlank()) {
+                                Text(" • $err", style = ts(RED, 11, true))
+                            }
                         }
                         Spacer(GlanceModifier.height(6.dp))
                         Row(verticalAlignment = Alignment.Bottom) {
@@ -146,44 +135,74 @@ class CricketWidget : GlanceAppWidget() {
                     }
                     Column(GlanceModifier.width(112.dp), horizontalAlignment = Alignment.End) {
                         Text(big, style = ts(th.b, 24, true))
-                        if (live) {
-                            Text("from $left balls", style = ts(th.b, 13))
+                        if (sub.isNotEmpty()) {
+                            Text(sub, style = ts(th.b, 13), maxLines = 1)
+                        }
+                        if (chase && live) {
                             Spacer(GlanceModifier.height(6.dp))
                             LinearProgressIndicator(
-                                progress = (s.runs / TARGET.toFloat()).coerceIn(0f, 1f),
+                                progress = (s.runs / s.target.toFloat()).coerceIn(0f, 1f),
                                 modifier = GlanceModifier.fillMaxWidth(),
-                                color = cp(th.b), backgroundColor = cp(th.b.copy(alpha = 0.25f)),
+                                color = cp(th.b),
+                                backgroundColor = cp(th.b.copy(alpha = 0.25f)),
                             )
                         }
                     }
                 }
                 Column(GlanceModifier.fillMaxWidth().padding(14.dp)) {
-                    Row(GlanceModifier.fillMaxWidth()) {
-                        Column(GlanceModifier.defaultWeight()) {
-                            Text("Batting", style = ts(th.m, 11))
-                            for (i in 0..1) Line(th, "${BATTERS[i]}${if (s.on == i) "*" else ""}", "${s.r[i]} (${s.b[i]})")
-                        }
-                        Spacer(GlanceModifier.width(14.dp))
-                        Column(GlanceModifier.defaultWeight()) {
-                            Text("Bowling", style = ts(th.m, 11))
-                            for (i in 0..1) {
-                                val o = s.bo[i * 3 + 2]
-                                Line(th, BOWLERS[i], "${s.bo[i * 3]}-${s.bo[i * 3 + 1]} (${o / 6}.${o % 6})", marker = s.last == i)
+                    val hasBatters = s.batters.isNotEmpty()
+                    val hasBowlers = s.bowlers.isNotEmpty()
+                    if (hasBatters || hasBowlers) {
+                        Row(GlanceModifier.fillMaxWidth()) {
+                            if (hasBatters) {
+                                Column(GlanceModifier.defaultWeight()) {
+                                    Text("Batting", style = ts(th.m, 11))
+                                    for (i in s.batters.indices.take(2)) {
+                                        val br = s.r.getOrElse(i) { 0 }
+                                        val bb = s.b.getOrElse(i) { 0 }
+                                        Line(th, "${s.batters[i]}${if (s.on == i) "*" else ""}", "$br ($bb)")
+                                    }
+                                }
+                            }
+                            if (hasBatters && hasBowlers) {
+                                Spacer(GlanceModifier.width(14.dp))
+                            }
+                            if (hasBowlers) {
+                                Column(GlanceModifier.defaultWeight()) {
+                                    Text("Bowling", style = ts(th.m, 11))
+                                    for (i in s.bowlers.indices.take(2)) {
+                                        val w = s.bo.getOrElse(i * 3) { 0 }
+                                        val r = s.bo.getOrElse(i * 3 + 1) { 0 }
+                                        val o = s.bo.getOrElse(i * 3 + 2) { 0 }
+                                        Line(th, s.bowlers[i], "$w-$r (${o / 6}.${o % 6})", marker = s.last == i)
+                                    }
+                                }
                             }
                         }
+                        Spacer(GlanceModifier.height(6.dp))
+                        Box(GlanceModifier.fillMaxWidth().height(1.dp).background(th.t.copy(alpha = 0.18f))) {}
+                        Spacer(GlanceModifier.height(6.dp))
                     }
-                    Spacer(GlanceModifier.height(6.dp))
-                    Box(GlanceModifier.fillMaxWidth().height(1.dp).background(th.t.copy(alpha = 0.18f))) {}
-                    Spacer(GlanceModifier.height(6.dp))
-                    OverRow(th, "This over", s.cur) {
-                        Box(
-                            GlanceModifier.size(30.dp).background(th.t.copy(alpha = 0.14f)).cornerRadius(15.dp)
-                                .clickable(actionRunCallback<Refresh>()),
-                            contentAlignment = Alignment.Center,
-                        ) { Text("↻", style = ts(th.t, 16, true)) }
+
+                    if (s.cur.isNotEmpty()) {
+                        OverRow(th, "This over", s.cur) {
+                            RefreshButton(th)
+                        }
+                    } else {
+                        Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (s.statusText.isNotBlank()) {
+                                Text(s.statusText, style = ts(th.m, 12), modifier = GlanceModifier.defaultWeight(), maxLines = 1)
+                            } else {
+                                Spacer(GlanceModifier.defaultWeight())
+                            }
+                            RefreshButton(th)
+                        }
                     }
-                    OverRow(th, "Last over", s.prev) {
-                        if (s.prev.isNotEmpty()) Text("$pr runs, $pw wkt", style = ts(th.m, 11))
+
+                    if (s.prev.isNotEmpty()) {
+                        OverRow(th, "Last over", s.prev) {
+                            Text("$pr runs, $pw wkt", style = ts(th.m, 11))
+                        }
                     }
                 }
             }
@@ -191,15 +210,58 @@ class CricketWidget : GlanceAppWidget() {
     }
 }
 
+@Composable
+private fun RefreshButton(th: Theme) {
+    Box(
+        GlanceModifier.size(30.dp).background(th.t.copy(alpha = 0.14f)).cornerRadius(15.dp)
+            .clickable(actionRunCallback<Refresh>()),
+        contentAlignment = Alignment.Center,
+    ) { Text("↻", style = ts(th.t, 16, true)) }
+}
+
+suspend fun refreshWidget(context: Context, glanceId: GlanceId) {
+    val workerUrl = ScoreConfig.getWorkerUrl(context)
+    val sampleFlag = ScoreConfig.isSampleMode(context)
+
+    updateAppWidgetState(context, glanceId) { prefs ->
+        val mode = prefs[MODE_KEY] ?: if (sampleFlag) "sample" else "team"
+        if (sampleFlag || mode == "sample" || workerUrl.isBlank()) {
+            val next = LiveScore.fromJsonString(prefs[SCORE_JSON_KEY]).nextSampleBall()
+            prefs[SCORE_JSON_KEY] = next.toJsonString()
+            prefs.remove(ERROR_KEY)
+        } else {
+            val matchId = if (mode == "match") prefs[MATCH_ID_KEY] else null
+            val teamCode = if (mode == "team") prefs[TEAM_CODE_KEY] else null
+            try {
+                val live = withContext(Dispatchers.IO) {
+                    ScoreApiClient.fetchScore(workerUrl, matchId, teamCode)
+                }
+                prefs[SCORE_JSON_KEY] = live.toJsonString()
+                prefs.remove(ERROR_KEY)
+            } catch (_: Exception) {
+                prefs[ERROR_KEY] = "Offline"
+            }
+        }
+    }
+    CricketWidget().update(context, glanceId)
+}
+
 class Refresh : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        updateAppWidgetState(context, glanceId) { prefs ->
-            prefs[SCORE_KEY] = Score.decode(prefs[SCORE_KEY]).next().encode()
-        }
-        CricketWidget().update(context, glanceId)
+        refreshWidget(context, glanceId)
     }
 }
 
 class CricketWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = CricketWidget()
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        ScoreSyncWorker.schedule(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        ScoreSyncWorker.cancel(context)
+    }
 }

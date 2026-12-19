@@ -7,4 +7,5 @@
     android:updatePeriodMillis="0"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
+    android:configure="com.gokul.cricketwidget.CricketWidgetConfigureActivity"
     android:initialLayout="@layout/glance_default_loading_layout" />
