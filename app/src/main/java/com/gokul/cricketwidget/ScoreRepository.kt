@@ -11,10 +11,12 @@ object ScoreConfig {
     private const val PREFS_NAME = "cricket_widget_config"
     private const val KEY_WORKER_URL = "worker_url"
     private const val KEY_USE_SAMPLE = "use_sample"
+    private const val DEFAULT_WORKER_URL = "https://cric-score-worker.withgokulr.workers.dev"
 
     fun getWorkerUrl(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_WORKER_URL, "")?.trim()?.trimEnd('/') ?: ""
+        val saved = prefs.getString(KEY_WORKER_URL, null)?.trim()?.trimEnd('/')
+        return if (saved.isNullOrEmpty()) DEFAULT_WORKER_URL else saved
     }
 
     fun setWorkerUrl(context: Context, url: String) {
