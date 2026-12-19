@@ -1,0 +1,53 @@
+name: Build Debug APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cricket-widget-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish to "latest" GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk cricket-widget-debug.apk
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest cricket-widget-debug.apk --clobber
+          else
+            gh release create latest cricket-widget-debug.apk \
+              --title "latest" \
+              --notes "Latest debug APK built from main."
+          fi
