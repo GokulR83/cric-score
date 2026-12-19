@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cricket Widget</string>
+    <string name="launcher_instructions">Long-press your home screen, open Widgets, and add Cricket Widget (4x3). Tap the refresh button on the widget to advance the sample match.</string>
+</resources>
