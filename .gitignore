@@ -1,0 +1,26 @@
+# Gradle & Android
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+*.apk
+*.aab
+*.ap_
+*.dex
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Secrets & env
+.env
+.env.*
+*.keystore
+*.jks
+
+# Node / Cloudflare Worker (for Phase 2)
+node_modules/
+.wrangler/
+.dev.vars

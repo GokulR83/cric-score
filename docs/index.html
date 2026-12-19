@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cricket widget final design</title>
+<meta name="claude:search" content="The final design of an Android home screen live cricket score widget. A team color band shows the highlighted batting team, a pulsing red Live dot, the score with overs in brackets, and the runs needed with a chase progress bar. Below are batting, two bowlers, this over, last over and a refresh button. Colors follow the batting team, with a match picker and sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eceef4;--ink:#141a2a;--mut:#55607a;--wall:#c3c9d8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1017;--ink:#e8ecf6;--mut:#9aa6c4;--wall:#20232b}}
+:root[data-theme="dark"]{--bg:#0d1017;--ink:#e8ecf6;--mut:#9aa6c4;--wall:#20232b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Barlow,system-ui,sans-serif}
+main{max-width:440px;margin:0 auto;padding:28px 16px 40px}
+h1{font:700 32px/1.1 "Barlow Condensed",system-ui,sans-serif;margin:0 0 6px}
+p{margin:0 0 14px;color:var(--mut)}
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.pick button{font:500 15px Barlow,system-ui,sans-serif;padding:8px 14px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.pick button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.pick button:focus-visible{outline:3px solid #c8322b;outline-offset:2px}
+.stage{background:var(--wall);border-radius:24px;padding:16px}
+.w{background:var(--wb);color:var(--wt);border-radius:22px;font-family:Barlow,system-ui,sans-serif;overflow:hidden}
+.w em{font-style:normal;color:var(--wm);font-size:12px}
+.w .rt{font-size:12px;color:var(--wm);margin-left:auto}
+.band{background:var(--wa);color:var(--wb);padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tm need" "sc need";gap:8px 14px;align-items:end}
+.tm{grid-area:tm;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:15px;align-self:start}
+.t{opacity:.65}
+.t.on{opacity:1;background:var(--wb);color:var(--wa);padding:2px 12px;border-radius:999px;font-weight:700;font-size:16px}
+.vs{opacity:.6;font-size:13px}
+.live{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;margin-left:4px}
+.live i{width:8px;height:8px;border-radius:50%;background:#e5483f;animation:pulse 1.4s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(229,72,63,.7)}70%{box-shadow:0 0 0 7px rgba(229,72,63,0)}100%{box-shadow:0 0 0 0 rgba(229,72,63,0)}}
+@media (prefers-reduced-motion:reduce){.live i{animation:none}}
+.sc{grid-area:sc;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;font:700 44px/1 "Barlow Condensed",system-ui,sans-serif}
+.ob{font:500 18px/1 Barlow,system-ui,sans-serif;opacity:.8}
+.need{grid-area:need;align-self:center;text-align:right;max-width:150px}
+.need b{display:block;font:700 26px/1.05 "Barlow Condensed",system-ui,sans-serif}
+.need .sm{display:block;font-size:14px}
+.pb{display:block;height:6px;border-radius:3px;background:color-mix(in srgb,currentColor 25%,transparent);margin-top:8px}
+.pb i{display:block;height:100%;border-radius:3px;background:currentColor}
+.body{padding:14px 16px}
+.f{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;margin-bottom:6px;min-height:30px}
+.f em:first-child{width:58px;flex:none}
+.c{display:flex;gap:4px;min-height:22px}
+.c span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px "Barlow Condensed",system-ui,sans-serif;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent)}
+.c .bh{background:var(--wa);color:var(--wb);border-color:var(--wa)}
+.c .bw{background:#e5483f;color:#fff;border-color:#e5483f}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.two em{display:block;margin-bottom:2px}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.row b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.row i{font-style:normal;color:var(--wm);white-space:nowrap}
+.bw b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:transparent}
+.bw.cur b::before{background:var(--wa)}
+.sep{border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);margin-top:10px;padding-top:10px}
+.rf svg{display:block}
+.rf{width:30px;height:30px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:color-mix(in srgb,currentColor 14%,transparent);color:inherit}
+.rf:focus-visible{outline:3px solid var(--wa);outline-offset:2px}
+.rf.spin svg{animation:sp .6s linear}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.rf.spin svg{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Final design</h1>
+<p>Pick a match to see the team colors. The refresh button bowls the next ball here; on your phone it fetches the latest score.</p>
+<div class="pick" id="pick" role="group" aria-label="Match"></div>
+<div class="stage"><div class="w" id="w"></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),OUT=["0","0","1","1","1","2","4","4","6","W"];
+const TM={IND:{b:"#12306b",a:"#ffb347",t:"#f3f6ff",m:"#9db4e6"},AUS:{b:"#0b5d3b",a:"#ffcd00",t:"#f7fbf0",m:"#a9d4b9"},CSK:{b:"#f5c400",a:"#1b2a6b",t:"#1b1b1b",m:"#5b4f00"},MI:{b:"#0a3a7a",a:"#4cc3ff",t:"#f2f8ff",m:"#8db6e8"},ENG:{b:"#14224d",a:"#ff5c7a",t:"#f4f5fb",m:"#9aa6d0"},PAK:{b:"#0e5a2d",a:"#b8f26b",t:"#f2fbf2",m:"#9fd3ad"}};
+const M=[{bat:"IND",bow:"AUS",t:168,n:["Kohli","Pant"],bw:["Starc","Cummins"]},{bat:"MI",bow:"CSK",t:176,n:["Rohit","Surya"],bw:["Jadeja","Pathirana"]},{bat:"CSK",bow:"MI",t:0,n:["Gaikwad","Dube"],bw:["Bumrah","Chawla"]},{bat:"ENG",bow:"PAK",t:0,n:["Root","Brook"],bw:["Shaheen","Naseem"]},{bat:"PAK",bow:"ENG",t:149,n:["Babar","Rizwan"],bw:["Archer","Wood"]}];
+let sel=0,s,spin=false;
+const init=()=>({r:0,w:0,b:0,on:0,last:0,br:[0,0],bb:[0,0],cur:[],prev:[],bo:[{r:0,w:0,b:0},{r:0,w:0,b:0}]});
+function ball(){
+  const m=M[sel];
+  if(s.w>=10||s.b>=120||(m.t&&s.r>=m.t))return;
+  if(s.cur.length===6){s.prev=s.cur;s.cur=[]}
+  const o=OUT[Math.floor(Math.random()*OUT.length)],bi=Math.floor(s.b/6)%2,B=s.bo[bi];
+  s.bb[s.on]++;s.b++;B.b++;s.last=bi;
+  if(o==="W"){s.w++;B.w++;s.br[s.on]=0;s.bb[s.on]=0}
+  else{const n=+o;s.r+=n;B.r+=n;s.br[s.on]+=n;if(n%2)s.on=1-s.on}
+  if(s.b%6===0)s.on=1-s.on;
+  s.cur=[...s.cur,o];render();
+}
+const chips=a=>'<div class="c">'+a.map(o=>'<span class="'+(o==="W"?"bw":o==="4"||o==="6"?"bh":"")+'">'+o+"</span>").join("")+"</div>";
+const rf=()=>'<button class="rf'+(spin?" spin":"")+'" type="button" aria-label="Refresh score"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>';
+function theme(){const t=TM[M[sel].bat];[["wb",t.b],["wa",t.a],["wt",t.t],["wm",t.m]].forEach(([k,v])=>$("w").style.setProperty("--"+k,v))}
+function render(){
+  const m=M[sel],sc=s.r+"/"+s.w,ov=Math.floor(s.b/6)+"."+s.b%6,left=120-s.b,chase=m.t>0,need=m.t-s.r;
+  const over=s.w>=10||left<=0,live=!over&&!(chase&&need<=0);
+  const crr=s.b?(s.r/(s.b/6)).toFixed(2):"0.00";
+  let big,sm="";
+  if(!live)big=chase?(need<=0?m.bat+" won":m.bow+" won"):"Innings over";
+  else if(chase){big="Need "+need;sm="from "+left+" balls"}
+  else{big="CRR "+crr;sm="Projected "+Math.round(crr*20)}
+  const pr=s.prev.reduce((a,o)=>a+(o==="W"?0:+o),0),pw=s.prev.filter(o=>o==="W").length;
+  const ps=s.prev.length?pr+" runs, "+pw+" wkt":"";
+  const bt=[0,1].map(i=>'<div class="row"><b>'+m.n[i]+(s.on===i?"*":"")+"</b><i>"+s.br[i]+" ("+s.bb[i]+")</i></div>").join("");
+  const bw=m.bw.map((n,i)=>{const B=s.bo[i];return '<div class="row bw'+(s.last===i?" cur":"")+'"><b>'+n+"</b><i>"+B.w+"-"+B.r+" ("+Math.floor(B.b/6)+"."+B.b%6+")</i></div>"}).join("");
+  const ovr=(l,a,x="")=>'<div class="f"><em>'+l+"</em>"+chips(a)+'<span class="rt">'+x+"</span></div>";
+  const tm='<span class="t on" aria-label="'+m.bat+', batting">'+m.bat+'</span><span class="vs">vs</span><span class="t">'+m.bow+'</span><span class="live">'+(live?'<i aria-hidden="true"></i>Live':"Final")+"</span>";
+  const pb=chase&&live?'<span class="pb"><i style="width:'+Math.min(100,s.r/m.t*100)+'%"></i></span>':"";
+  $("w").innerHTML='<div class="band"><div class="tm">'+tm+'</div><div class="sc">'+sc+'<span class="ob">('+ov+' ov)</span></div><div class="need"><b>'+big+"</b>"+(sm?'<span class="sm">'+sm+"</span>":"")+pb+'</div></div><div class="body"><div class="two"><div><em>Batting</em>'+bt+"</div><div><em>Bowling</em>"+bw+'</div></div><div class="sep">'+ovr("This over",s.cur,rf())+ovr("Last over",s.prev,ps)+"</div></div>";
+}
+function pick(){$("pick").innerHTML=M.map((m,i)=>'<button type="button" data-i="'+i+'" aria-pressed="'+(i===sel)+'">'+m.bat+" vs "+m.bow+"</button>").join("")}
+$("pick").onclick=e=>{const b=e.target.closest("button");if(!b)return;sel=+b.dataset.i;s=init();theme();pick();render()};
+$("w").onclick=e=>{if(!e.target.closest(".rf"))return;spin=true;ball();render();setTimeout(()=>{spin=false},700)};
+s=init();theme();pick();render();setInterval(ball,4000);
+</script>
+</body>
+</html>
