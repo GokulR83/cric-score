@@ -29,7 +29,7 @@ object ScoreConfig {
     fun isSampleMode(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         if (!prefs.contains(KEY_USE_SAMPLE)) {
-            return getWorkerUrl(context).isEmpty()
+            return false
         }
         return prefs.getBoolean(KEY_USE_SAMPLE, false)
     }
@@ -42,17 +42,28 @@ object ScoreConfig {
     }
 }
 
+data class InningSummary(
+    val runs: Int,
+    val wkts: Int,
+    val overs: String,
+    val inning: String,
+)
+
 data class MatchOption(
     val id: String,
     val name: String,
+    val matchType: String,
     val status: String,
+    val venue: String,
     val live: Boolean,
+    val ended: Boolean,
     val bat: String,
     val bow: String,
+    val scores: List<InningSummary> = emptyList(),
 )
 
 data class LiveScore(
-    val matchId: String = "sample",
+    val matchId: String = "sample-0",
     val bat: String = "IND",
     val bow: String = "AUS",
     val target: Int = 168,
@@ -89,6 +100,9 @@ data class LiveScore(
         val rr = r.toMutableList()
         val bb = b.toMutableList()
         val bw = bo.toMutableList()
+        if (rr.size < 2) return this
+        if (bb.size < 2) return this
+        if (bw.size < 6) return this
         bb[on]++
         bw[bi * 3 + 2]++
         var w = wkts
@@ -153,8 +167,107 @@ data class LiveScore(
     }
 
     companion object {
+        val SAMPLE_SCORES = listOf(
+            LiveScore(
+                matchId = "sample-0",
+                bat = "IND",
+                bow = "AUS",
+                target = 168,
+                runs = 142,
+                wkts = 3,
+                balls = 98,
+                batters = listOf("Kohli", "Pant"),
+                r = listOf(58, 34),
+                b = listOf(38, 22),
+                bowlers = listOf("Starc", "Cummins"),
+                bo = listOf(1, 28, 18, 1, 32, 22),
+                cur = listOf("1", "4"),
+                prev = listOf("0", "1", "6", "1", "0", "4"),
+            ),
+            LiveScore(
+                matchId = "sample-1",
+                bat = "MI",
+                bow = "CSK",
+                target = 176,
+                runs = 128,
+                wkts = 4,
+                balls = 84,
+                batters = listOf("Rohit", "Surya"),
+                r = listOf(45, 52),
+                b = listOf(30, 26),
+                bowlers = listOf("Jadeja", "Pathirana"),
+                bo = listOf(2, 24, 18, 1, 29, 18),
+                cur = listOf("4", "1", "6"),
+                prev = listOf("1", "0", "2", "1", "W", "1"),
+            ),
+            LiveScore(
+                matchId = "sample-2",
+                bat = "CSK",
+                bow = "MI",
+                target = 0,
+                runs = 154,
+                wkts = 3,
+                balls = 96,
+                batters = listOf("Gaikwad", "Dube"),
+                r = listOf(64, 41),
+                b = listOf(42, 21),
+                bowlers = listOf("Bumrah", "Chawla"),
+                bo = listOf(1, 19, 18, 1, 34, 18),
+                cur = listOf("6", "2"),
+                prev = listOf("1", "1", "4", "0", "2", "1"),
+            ),
+            LiveScore(
+                matchId = "sample-3",
+                bat = "ENG",
+                bow = "PAK",
+                target = 0,
+                runs = 136,
+                wkts = 4,
+                balls = 90,
+                batters = listOf("Root", "Brook"),
+                r = listOf(48, 39),
+                b = listOf(33, 24),
+                bowlers = listOf("Shaheen", "Naseem"),
+                bo = listOf(2, 27, 18, 1, 31, 18),
+                cur = listOf("0", "4", "1"),
+                prev = listOf("2", "1", "0", "4", "1", "0"),
+            ),
+            LiveScore(
+                matchId = "sample-4",
+                bat = "PAK",
+                bow = "ENG",
+                target = 149,
+                runs = 112,
+                wkts = 2,
+                balls = 78,
+                batters = listOf("Babar", "Rizwan"),
+                r = listOf(51, 43),
+                b = listOf(39, 31),
+                bowlers = listOf("Archer", "Wood"),
+                bo = listOf(1, 25, 18, 1, 29, 18),
+                cur = listOf("1", "1", "4"),
+                prev = listOf("0", "2", "1", "0", "6", "1"),
+            ),
+        )
+
+        fun sampleMatches(): List<MatchOption> = SAMPLE_SCORES.mapIndexed { idx, s ->
+            val ov = "${s.balls / 6}.${s.balls % 6}"
+            MatchOption(
+                id = s.matchId,
+                name = "${s.bat} vs ${s.bow} • Sample T20 #${idx + 1}",
+                matchType = "t20",
+                status = if (s.target > 0) "${s.bat} need ${s.target - s.runs} runs in ${s.maxBalls - s.balls} balls" else "1st Innings • CRR ${"%.2f".format(s.runs / (s.balls / 6.0))}",
+                venue = "Sample Stadium",
+                live = true,
+                ended = false,
+                bat = s.bat,
+                bow = s.bow,
+                scores = listOf(InningSummary(s.runs, s.wkts, ov, s.bat)),
+            )
+        }
+
         fun fromJsonString(jsonStr: String?): LiveScore {
-            if (jsonStr.isNullOrBlank()) return LiveScore()
+            if (jsonStr.isNullOrBlank()) return SAMPLE_SCORES[0]
             return try {
                 val j = JSONObject(jsonStr)
                 fun strList(key: String): List<String> {
@@ -189,7 +302,7 @@ data class LiveScore(
                     updatedAt = j.optLong("updatedAt", 0L),
                 )
             } catch (_: Exception) {
-                LiveScore()
+                SAMPLE_SCORES[0]
             }
         }
     }
@@ -221,13 +334,31 @@ object ScoreApiClient {
         val arr = root.optJSONArray("matches") ?: return emptyList()
         return List(arr.length()) { i ->
             val m = arr.getJSONObject(i)
+            val scoreArr = m.optJSONArray("score")
+            val scores = if (scoreArr != null) {
+                List(scoreArr.length()) { j ->
+                    val s = scoreArr.getJSONObject(j)
+                    InningSummary(
+                        runs = s.optInt("r", 0),
+                        wkts = s.optInt("w", 0),
+                        overs = s.optString("o", "0"),
+                        inning = s.optString("inning", ""),
+                    )
+                }
+            } else {
+                emptyList()
+            }
             MatchOption(
                 id = m.optString("id"),
                 name = m.optString("name"),
+                matchType = m.optString("matchType"),
                 status = m.optString("status"),
+                venue = m.optString("venue"),
                 live = m.optBoolean("live", false),
+                ended = m.optBoolean("ended", false),
                 bat = m.optString("bat", "T1"),
                 bow = m.optString("bow", "T2"),
+                scores = scores,
             )
         }
     }

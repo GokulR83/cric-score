@@ -4,19 +4,24 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
-import android.view.View
-import android.widget.Button
-import android.widget.CheckBox
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
-import android.widget.ScrollView
-import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
-import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -38,140 +43,199 @@ class CricketWidgetConfigureActivity : ComponentActivity() {
             return
         }
 
-        val dp = resources.displayMetrics.density
-        val pad = (20 * dp).toInt()
-
-        val scroll = ScrollView(this)
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, pad)
-        }
-        scroll.addView(root)
-
-        val title = TextView(this).apply {
-            text = "Widget Setup"
-            textSize = 22f
-        }
-        root.addView(title)
-
-        val workerInput = EditText(this).apply {
-            hint = "Worker URL (https://...workers.dev)"
-            setText(ScoreConfig.getWorkerUrl(this@CricketWidgetConfigureActivity))
-        }
-        root.addView(workerInput)
-
-        val sampleToggle = CheckBox(this).apply {
-            text = "Use sample data (offline demo)"
-            isChecked = ScoreConfig.isSampleMode(this@CricketWidgetConfigureActivity)
-        }
-        root.addView(sampleToggle)
-
-        val teamInput = EditText(this).apply {
-            hint = "Favorite team code (e.g. IND, AUS, CSK, MI)"
-            setText("IND")
-        }
-
-        val statusLabel = TextView(this).apply {
-            text = "Loading live matches..."
-            setPadding(0, (12 * dp).toInt(), 0, (6 * dp).toInt())
-        }
-        root.addView(statusLabel)
-
-        val radioGroup = RadioGroup(this)
-        val rbTeam = RadioButton(this).apply {
-            id = View.generateViewId()
-            text = "Follow favorite team"
-            isChecked = true
-        }
-        radioGroup.addView(rbTeam)
-        root.addView(radioGroup)
-        root.addView(teamInput)
-
-        val matchIdByRadioId = mutableMapOf<Int, String>()
-
-        fun loadMatches() {
-            val url = workerInput.text.toString().trim().trimEnd('/')
-            if (url.isBlank() || sampleToggle.isChecked) {
-                statusLabel.text = if (sampleToggle.isChecked) {
-                    "Sample data mode enabled."
-                } else {
-                    "Enter your Cloudflare Worker URL to load live matches."
-                }
-                return
-            }
-            statusLabel.text = "Loading live matches..."
-            lifecycleScope.launch {
-                try {
-                    val matches = withContext(Dispatchers.IO) {
-                        ScoreApiClient.fetchMatches(url)
-                    }
-                    if (matches.isEmpty()) {
-                        statusLabel.text = "No current matches found. You can still follow a team."
-                    } else {
-                        statusLabel.text = "Select a match or follow your favorite team:"
-                        matches.take(15).forEach { m ->
-                            val rb = RadioButton(this@CricketWidgetConfigureActivity).apply {
-                                id = View.generateViewId()
-                                val tag = if (m.live) "[LIVE] " else ""
-                                text = "$tag${m.bat} vs ${m.bow} — ${m.name}"
+        setContent {
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = Color(0xFF009270),
+                    background = Color(0xFF0F141E),
+                    surface = Color(0xFF18202E),
+                )
+            ) {
+                ConfigureScreen(
+                    onSave = { mode, matchId, teamCode, sampleMode ->
+                        val scope = kotlinx.coroutines.MainScope()
+                        scope.launch {
+                            ScoreConfig.setSampleMode(this@CricketWidgetConfigureActivity, sampleMode)
+                            val glanceId = GlanceAppWidgetManager(this@CricketWidgetConfigureActivity)
+                                .getGlanceIdBy(appWidgetId)
+                            updateAppWidgetState(this@CricketWidgetConfigureActivity, glanceId) { prefs ->
+                                prefs[MODE_KEY] = mode
+                                prefs[MATCH_INDEX_KEY] = 0
+                                if (matchId != null) prefs[MATCH_ID_KEY] = matchId else prefs.remove(MATCH_ID_KEY)
+                                prefs[TEAM_CODE_KEY] = teamCode
+                                prefs.remove(ERROR_KEY)
                             }
-                            matchIdByRadioId[rb.id] = m.id
-                            radioGroup.addView(rb)
+                            refreshWidget(this@CricketWidgetConfigureActivity, glanceId)
+                            ScoreSyncWorker.schedule(this@CricketWidgetConfigureActivity)
+
+                            val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                            setResult(Activity.RESULT_OK, result)
+                            finish()
                         }
                     }
-                } catch (e: Exception) {
-                    statusLabel.text = "Could not load matches (${e.message})."
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ConfigureScreen(
+    onSave: (mode: String, matchId: String?, teamCode: String, sampleMode: Boolean) -> Unit,
+) {
+    val context = LocalContext.current
+    var sampleMode by remember { mutableStateOf(ScoreConfig.isSampleMode(context)) }
+    var selectedMode by remember { mutableStateOf("auto") }
+    var selectedMatchId by remember { mutableStateOf<String?>(null) }
+    var teamCode by remember { mutableStateOf("IND") }
+    var matches by remember { mutableStateOf<List<MatchOption>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(sampleMode) {
+        loading = true
+        matches = try {
+            withContext(Dispatchers.IO) {
+                if (sampleMode) LiveScore.sampleMatches()
+                else ScoreApiClient.fetchMatches(ScoreConfig.getWorkerUrl(context))
+            }
+        } catch (_: Exception) {
+            LiveScore.sampleMatches()
+        }
+        loading = false
+    }
+
+    Scaffold(
+        containerColor = Color(0xFF0F141E),
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color(0xFF009270),
+                    titleContentColor = Color.White,
+                ),
+                title = { Text("Configure Cricket Widget", fontWeight = FontWeight.Bold) }
+            )
+        },
+        bottomBar = {
+            Surface(color = Color(0xFF18202E)) {
+                Button(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF009270)),
+                    onClick = {
+                        val finalMode = if (sampleMode && selectedMode == "auto") "sample" else selectedMode
+                        onSave(finalMode, selectedMatchId, teamCode.trim().uppercase().ifBlank { "IND" }, sampleMode)
+                    }
+                ) {
+                    Text("Add Widget to Home Screen", fontWeight = FontWeight.Bold)
                 }
             }
         }
-
-        val reloadBtn = Button(this).apply {
-            text = "Reload Matches"
-            setOnClickListener { loadMatches() }
-        }
-        root.addView(reloadBtn)
-
-        val saveBtn = Button(this).apply {
-            text = "Save Widget"
-            setOnClickListener {
-                val url = workerInput.text.toString().trim().trimEnd('/')
-                ScoreConfig.setWorkerUrl(this@CricketWidgetConfigureActivity, url)
-                ScoreConfig.setSampleMode(this@CricketWidgetConfigureActivity, sampleToggle.isChecked)
-
-                val checkedId = radioGroup.checkedRadioButtonId
-                val selectedMatchId = matchIdByRadioId[checkedId]
-                val teamCode = teamInput.text.toString().trim().uppercase().ifBlank { "IND" }
-                val mode = when {
-                    sampleToggle.isChecked -> "sample"
-                    selectedMatchId != null -> "match"
-                    else -> "team"
-                }
-
-                lifecycleScope.launch {
-                    val glanceId = GlanceAppWidgetManager(this@CricketWidgetConfigureActivity)
-                        .getGlanceIdBy(appWidgetId)
-                    updateAppWidgetState(this@CricketWidgetConfigureActivity, glanceId) { prefs ->
-                        prefs[MODE_KEY] = mode
-                        if (selectedMatchId != null) {
-                            prefs[MATCH_ID_KEY] = selectedMatchId
-                        } else {
-                            prefs.remove(MATCH_ID_KEY)
-                        }
-                        prefs[TEAM_CODE_KEY] = teamCode
-                        prefs.remove(ERROR_KEY)
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                Card(
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF18202E)),
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        selectedMode = "auto"
+                        selectedMatchId = null
                     }
-                    refreshWidget(this@CricketWidgetConfigureActivity, glanceId)
-                    ScoreSyncWorker.schedule(this@CricketWidgetConfigureActivity)
+                ) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = selectedMode == "auto", onClick = {
+                            selectedMode = "auto"
+                            selectedMatchId = null
+                        })
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text("Auto Live Match (Recommended)", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("Shows live matches & lets you slide ‹ › on the widget", color = Color(0xFF9AA6C4), fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
 
-                    val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                    setResult(Activity.RESULT_OK, result)
-                    finish()
+            item {
+                Card(
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF18202E)),
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        selectedMode = "team"
+                        selectedMatchId = null
+                    }
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = selectedMode == "team", onClick = {
+                                selectedMode = "team"
+                                selectedMatchId = null
+                            })
+                            Spacer(Modifier.width(8.dp))
+                            Text("Follow Favorite Team", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                        if (selectedMode == "team") {
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedTextField(
+                                value = teamCode,
+                                onValueChange = { teamCode = it },
+                                label = { Text("Team code (IND, AUS, CSK, MI, ENG, PAK)") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    Modifier.fillMaxWidth().clickable { sampleMode = !sampleMode },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = sampleMode, onCheckedChange = { sampleMode = it })
+                    Text("Use sample data (offline demo)", color = Color(0xFF9AA6C4), fontSize = 13.sp)
+                }
+                Text("OR PICK A SPECIFIC MATCH", color = Color(0xFF9AA6C4), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+
+            if (loading) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Color(0xFF009270))
+                    }
+                }
+            } else {
+                items(matches, key = { it.id }) { m ->
+                    val isSelected = selectedMode == "match" && selectedMatchId == m.id
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF18202E)),
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            selectedMode = if (sampleMode) "sample" else "match"
+                            selectedMatchId = m.id
+                        }
+                    ) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = isSelected, onClick = {
+                                selectedMode = if (sampleMode) "sample" else "match"
+                                selectedMatchId = m.id
+                            })
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("${m.bat} vs ${m.bow}", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text(m.name, color = Color(0xFF9AA6C4), fontSize = 12.sp)
+                            }
+                            if (m.live) {
+                                Text("LIVE", color = Color(0xFFE5483F), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                 }
             }
         }
-        root.addView(saveBtn)
-
-        setContentView(scroll)
-        loadMatches()
     }
 }

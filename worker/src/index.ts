@@ -19,6 +19,8 @@ interface CricMatch {
   name: string;
   matchType?: string;
   status?: string;
+  venue?: string;
+  dateTimeGMT?: string;
   teams?: string[];
   teamInfo?: TeamInfo[];
   score?: InningScore[];
@@ -155,6 +157,8 @@ function normalizeMatchSummary(m: CricMatch) {
     name: m.name,
     matchType: m.matchType || "",
     status: m.status || "",
+    venue: m.venue || "",
+    dateTimeGMT: m.dateTimeGMT || "",
     live: Boolean(m.matchStarted && !m.matchEnded),
     ended: Boolean(m.matchEnded),
     bat,
@@ -162,6 +166,12 @@ function normalizeMatchSummary(m: CricMatch) {
     teams: (m.teamInfo || []).map((t) => ({
       name: t.name,
       shortname: shortName(t.name, m.teamInfo),
+    })),
+    score: (m.score || []).map((s) => ({
+      r: s.r ?? 0,
+      w: s.w ?? 0,
+      o: s.o ?? 0,
+      inning: s.inning || "",
     })),
     fantasyEnabled: Boolean(m.fantasyEnabled),
     bbbEnabled: Boolean(m.bbbEnabled),
