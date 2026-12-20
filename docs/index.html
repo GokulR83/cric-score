@@ -3,115 +3,466 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cricket widget final design</title>
-<meta name="claude:search" content="The final design of an Android home screen live cricket score widget. A team color band shows the highlighted batting team, a pulsing red Live dot, the score with overs in brackets, and the runs needed with a chase progress bar. Below are batting, two bowlers, this over, last over and a refresh button. Colors follow the batting team, with a match picker and sample data.">
+<title>CricScore — Live App & Widget Preview</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eceef4;--ink:#141a2a;--mut:#55607a;--wall:#c3c9d8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1017;--ink:#e8ecf6;--mut:#9aa6c4;--wall:#20232b}}
-:root[data-theme="dark"]{--bg:#0d1017;--ink:#e8ecf6;--mut:#9aa6c4;--wall:#20232b}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+:root{
+  --bg:#0b1019;--surface:#131b29;--card:#18202e;--ink:#f3f6ff;--mut:#9aa6c4;
+  --green:#009270;--red:#e5483f;--line:rgba(255,255,255,.09);
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Barlow,system-ui,sans-serif}
-main{max-width:440px;margin:0 auto;padding:28px 16px 40px}
-h1{font:700 32px/1.1 "Barlow Condensed",system-ui,sans-serif;margin:0 0 6px}
-p{margin:0 0 14px;color:var(--mut)}
-.pick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-.pick button{font:500 15px Barlow,system-ui,sans-serif;padding:8px 14px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
-.pick button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-.pick button:focus-visible{outline:3px solid #c8322b;outline-offset:2px}
-.stage{background:var(--wall);border-radius:24px;padding:16px}
-.w{background:var(--wb);color:var(--wt);border-radius:22px;font-family:Barlow,system-ui,sans-serif;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:460px;margin:0 auto;padding:16px 14px 48px}
+.portal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.portal-head h1{font:700 26px/1 "Barlow Condensed",system-ui,sans-serif;margin:0}
+.portal-head small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.mode-toggle{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.mode-toggle button{border:0;background:transparent;color:var(--mut);font:600 12px Barlow,sans-serif;padding:5px 12px;border-radius:999px;cursor:pointer}
+.mode-toggle button.on{background:var(--green);color:#fff}
+
+.section-label{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:14px 2px 8px}
+.section-label span b{color:var(--ink)}
+
+/* Widget stage */
+.stage{background:#1f2533;border-radius:26px;padding:12px;border:1px solid var(--line)}
+.w{background:var(--wb);color:var(--wt);border-radius:22px;overflow:hidden;transition:background .25s ease}
 .w em{font-style:normal;color:var(--wm);font-size:12px}
-.w .rt{font-size:12px;color:var(--wm);margin-left:auto}
-.band{background:var(--wa);color:var(--wb);padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tm need" "sc need";gap:8px 14px;align-items:end}
-.tm{grid-area:tm;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:15px;align-self:start}
-.t{opacity:.65}
-.t.on{opacity:1;background:var(--wb);color:var(--wa);padding:2px 12px;border-radius:999px;font-weight:700;font-size:16px}
-.vs{opacity:.6;font-size:13px}
-.live{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;margin-left:4px}
-.live i{width:8px;height:8px;border-radius:50%;background:#e5483f;animation:pulse 1.4s ease-out infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(229,72,63,.7)}70%{box-shadow:0 0 0 7px rgba(229,72,63,0)}100%{box-shadow:0 0 0 0 rgba(229,72,63,0)}}
-@media (prefers-reduced-motion:reduce){.live i{animation:none}}
-.sc{grid-area:sc;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;font:700 44px/1 "Barlow Condensed",system-ui,sans-serif}
-.ob{font:500 18px/1 Barlow,system-ui,sans-serif;opacity:.8}
-.need{grid-area:need;align-self:center;text-align:right;max-width:150px}
-.need b{display:block;font:700 26px/1.05 "Barlow Condensed",system-ui,sans-serif}
-.need .sm{display:block;font-size:14px}
-.pb{display:block;height:6px;border-radius:3px;background:color-mix(in srgb,currentColor 25%,transparent);margin-top:8px}
+.band{background:var(--wa);color:var(--wb);padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tm need" "sc need";gap:8px 12px;align-items:end;transition:background .25s ease}
+.tm{grid-area:tm;display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:14px;align-self:start}
+.t.on{background:var(--wb);color:var(--wa);padding:2px 11px;border-radius:999px;font-weight:700;font-size:14px}
+.vs{opacity:.7;font-size:12px}
+.live{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;margin-left:2px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--red)}
+.sc{grid-area:sc;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px;font:700 42px/1 "Barlow Condensed",system-ui,sans-serif}
+.ob{font:500 16px/1 Barlow,sans-serif;opacity:.85}
+.need{grid-area:need;align-self:center;text-align:right;max-width:140px}
+.need b{display:block;font:700 24px/1.05 "Barlow Condensed",system-ui,sans-serif}
+.need .sm{display:block;font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb{display:block;height:6px;border-radius:3px;background:color-mix(in srgb,currentColor 25%,transparent);margin-top:6px}
 .pb i{display:block;height:100%;border-radius:3px;background:currentColor}
-.body{padding:14px 16px}
-.f{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;margin-bottom:6px;min-height:30px}
-.f em:first-child{width:58px;flex:none}
-.c{display:flex;gap:4px;min-height:22px}
-.c span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px "Barlow Condensed",system-ui,sans-serif;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent)}
-.c .bh{background:var(--wa);color:var(--wb);border-color:var(--wa)}
-.c .bw{background:#e5483f;color:#fff;border-color:#e5483f}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.body{padding:12px 16px 14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .two em{display:block;margin-bottom:2px}
-.row{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:14px}
 .row b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-.row i{font-style:normal;color:var(--wm);white-space:nowrap}
+.row i{font-style:normal;color:var(--wm);white-space:nowrap;font-size:13px}
 .bw b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:transparent}
 .bw.cur b::before{background:var(--wa)}
 .sep{border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);margin-top:10px;padding-top:10px}
-.rf svg{display:block}
-.rf{width:30px;height:30px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:color-mix(in srgb,currentColor 14%,transparent);color:inherit}
-.rf:focus-visible{outline:3px solid var(--wa);outline-offset:2px}
-.rf.spin svg{animation:sp .6s linear}
-@keyframes sp{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.rf.spin svg{animation:none}}
+.f{display:flex;align-items:center;gap:6px;min-height:30px;margin-bottom:4px}
+.f em:first-child{width:58px;flex:none}
+.f .st{font-size:12px;color:var(--wm);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c{display:flex;gap:4px}
+.c span{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px "Barlow Condensed",system-ui,sans-serif;border:1.5px solid color-mix(in srgb,currentColor 40%,transparent)}
+.c .bh{background:var(--wa);color:var(--wb);border-color:var(--wa)}
+.c .bw{background:var(--red);color:#fff;border-color:var(--red)}
+.controls{display:flex;gap:5px;margin-left:auto}
+.cbtn{width:28px;height:28px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:color-mix(in srgb,currentColor 15%,transparent);color:var(--wt);font:700 14px Barlow,sans-serif}
+.cbtn.pin-on{background:var(--wa);color:var(--wb)}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.dots button{width:7px;height:7px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.25);cursor:pointer}
+.dots button.on{background:var(--green);width:18px;border-radius:99px}
+
+/* Cricbuzz-style app replica */
+.app-shell{background:var(--surface);border-radius:26px;overflow:hidden;border:1px solid var(--line);margin-top:10px}
+.app-bar{background:var(--green);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+.app-bar .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px}
+.badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.25);letter-spacing:.04em;display:inline-flex;align-items:center;gap:4px}
+.badge i{width:6px;height:6px;border-radius:50%;background:var(--red)}
+.app-bar button{border:0;background:rgba(255,255,255,.16);color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:15px}
+
+.carousel{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 14px 6px;-webkit-overflow-scrolling:touch}
+.carousel::-webkit-scrollbar{display:none}
+.fcard{flex:0 0 88%;scroll-snap-align:start;border-radius:18px;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.08)}
+.fcard-top{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700}
+.fcard-top .pill{padding:2px 9px;border-radius:99px}
+.fcard-body{padding:12px 14px}
+.fcard-score{font:700 26px/1.1 "Barlow Condensed",system-ui,sans-serif}
+.fcard-sub{font-size:12px;margin-top:4px;opacity:.85}
+.fcard-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.pin-btn{border:0;border-radius:99px;padding:5px 10px;font:600 11px Barlow,sans-serif;cursor:pointer;background:rgba(255,255,255,.16);color:inherit}
+.pin-btn.on{background:var(--wa);color:var(--wb)}
+
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);margin-top:6px}
+.tabs button{border:0;background:transparent;color:var(--mut);padding:11px 6px;font:600 13px Barlow,sans-serif;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:#fff;border-bottom-color:var(--green)}
+
+.list{padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px}
+.mcard{background:var(--card);border-radius:14px;padding:12px 14px;cursor:pointer;border:1px solid var(--line)}
+.mcard-head{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mut);margin-bottom:8px}
+.mcard-head .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.mcard-head .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcard-head .tag{font-weight:700}
+.mcard-head .tag.live{color:var(--red)}
+.inn{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin:2px 0}
+.inn b{font-weight:700;white-space:nowrap}
+.mcard-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px}
+.mcard-foot span{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcard-foot span.live{color:var(--green);font-weight:500}
+.empty{color:var(--mut);text-align:center;padding:24px 12px;font-size:13px}
+
+/* Bottom sheet */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet-bg.open{display:flex}
+.sheet{background:var(--card);width:100%;max-width:460px;border-radius:22px 22px 0 0;padding:18px 20px 26px;max-height:80vh;overflow:auto;border-top:1px solid var(--line)}
+.sheet h2{margin:4px 0 8px;font:700 22px/1.1 "Barlow Condensed",system-ui,sans-serif}
+.sheet .tbl-h{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 4px}
+.sheet .srow{display:flex;justify-content:space-between;padding:4px 0;font-size:14px;border-bottom:1px solid var(--line)}
+.sheet .cta{width:100%;border:0;background:var(--green);color:#fff;font:700 14px Barlow,sans-serif;padding:12px;border-radius:12px;cursor:pointer;margin-top:14px}
+.note{font-size:12px;color:var(--mut);margin-top:10px;text-align:center}
 </style>
 </head>
 <body>
 <main>
-<h1>Final design</h1>
-<p>Pick a match to see the team colors. The refresh button bowls the next ball here; on your phone it fetches the latest score.</p>
-<div class="pick" id="pick" role="group" aria-label="Match"></div>
-<div class="stage"><div class="w" id="w"></div></div>
+  <div class="portal-head">
+    <div>
+      <h1>CricScore Live Replica</h1>
+      <small>App + Home Widget preview • No API keys exposed</small>
+    </div>
+    <div class="mode-toggle" role="group" aria-label="Data source">
+      <button id="btnLive" type="button">Live</button>
+      <button id="btnSample" type="button">Sample</button>
+    </div>
+  </div>
+
+  <div class="section-label">
+    <span>Widget Gallery <b id="widgetIdx">1/5</b></span>
+    <span id="pinLabel">Unpinned • Auto</span>
+  </div>
+  <div class="stage">
+    <div class="w" id="w"></div>
+    <div class="dots" id="wdots"></div>
+  </div>
+  <div class="note">Use <b>‹ / ›</b> to browse live matches like a gallery, and <b>☆ / ★</b> to pin your favorite match.</div>
+
+  <div class="section-label" style="margin-top:22px">
+    <span>Android App Interface</span>
+    <span id="dataState">Loading...</span>
+  </div>
+  <div class="app-shell">
+    <div class="app-bar">
+      <div class="brand">
+        CricScore
+        <span class="badge" id="appBadge"><i></i>DEMO</span>
+      </div>
+      <button id="btnReload" type="button" title="Refresh matches">↻</button>
+    </div>
+    <div class="carousel" id="carousel"></div>
+    <div class="tabs">
+      <button data-tab="live" class="on" type="button">Live</button>
+      <button data-tab="recent" type="button">Recent</button>
+      <button data-tab="all" type="button">All</button>
+    </div>
+    <div class="list" id="matchList"></div>
+  </div>
 </main>
+
+<div class="sheet-bg" id="sheetBg">
+  <div class="sheet" id="sheet"></div>
+</div>
+
 <script>
-const $=id=>document.getElementById(id),OUT=["0","0","1","1","1","2","4","4","6","W"];
-const TM={IND:{b:"#12306b",a:"#ffb347",t:"#f3f6ff",m:"#9db4e6"},AUS:{b:"#0b5d3b",a:"#ffcd00",t:"#f7fbf0",m:"#a9d4b9"},CSK:{b:"#f5c400",a:"#1b2a6b",t:"#1b1b1b",m:"#5b4f00"},MI:{b:"#0a3a7a",a:"#4cc3ff",t:"#f2f8ff",m:"#8db6e8"},ENG:{b:"#14224d",a:"#ff5c7a",t:"#f4f5fb",m:"#9aa6d0"},PAK:{b:"#0e5a2d",a:"#b8f26b",t:"#f2fbf2",m:"#9fd3ad"}};
-const M=[{bat:"IND",bow:"AUS",t:168,n:["Kohli","Pant"],bw:["Starc","Cummins"]},{bat:"MI",bow:"CSK",t:176,n:["Rohit","Surya"],bw:["Jadeja","Pathirana"]},{bat:"CSK",bow:"MI",t:0,n:["Gaikwad","Dube"],bw:["Bumrah","Chawla"]},{bat:"ENG",bow:"PAK",t:0,n:["Root","Brook"],bw:["Shaheen","Naseem"]},{bat:"PAK",bow:"ENG",t:149,n:["Babar","Rizwan"],bw:["Archer","Wood"]}];
-let sel=0,s,spin=false;
-const init=()=>({r:0,w:0,b:0,on:0,last:0,br:[0,0],bb:[0,0],cur:[],prev:[],bo:[{r:0,w:0,b:0},{r:0,w:0,b:0}]});
-function ball(){
-  const m=M[sel];
-  if(s.w>=10||s.b>=120||(m.t&&s.r>=m.t))return;
-  if(s.cur.length===6){s.prev=s.cur;s.cur=[]}
-  const o=OUT[Math.floor(Math.random()*OUT.length)],bi=Math.floor(s.b/6)%2,B=s.bo[bi];
-  s.bb[s.on]++;s.b++;B.b++;s.last=bi;
-  if(o==="W"){s.w++;B.w++;s.br[s.on]=0;s.bb[s.on]=0}
-  else{const n=+o;s.r+=n;B.r+=n;s.br[s.on]+=n;if(n%2)s.on=1-s.on}
-  if(s.b%6===0)s.on=1-s.on;
-  s.cur=[...s.cur,o];render();
+const WORKER_URL = "https://cric-score-worker.withgokulr.workers.dev";
+const $=id=>document.getElementById(id);
+
+const TM={
+  IND:{b:"#12306b",a:"#ffb347",t:"#f3f6ff",m:"#9db4e6"},
+  AUS:{b:"#0b5d3b",a:"#ffcd00",t:"#f7fbf0",m:"#a9d4b9"},
+  ENG:{b:"#14224d",a:"#ff5c7a",t:"#f4f5fb",m:"#9aa6d0"},
+  PAK:{b:"#0e5a2d",a:"#b8f26b",t:"#f2fbf2",m:"#9fd3ad"},
+  SA:{b:"#0b4f32",a:"#f6c90e",t:"#f2fbf5",m:"#a2cfb6"},
+  NZ:{b:"#151922",a:"#e5eaf5",t:"#f5f7fc",m:"#9da7bd"},
+  SL:{b:"#102a6b",a:"#f7c948",t:"#f4f7ff",m:"#a0b6e8"},
+  WI:{b:"#5d1324",a:"#f5b700",t:"#fff4f6",m:"#dda8b4"},
+  BAN:{b:"#0d4e3a",a:"#e63946",t:"#f1fbf7",m:"#9acbb8"},
+  AFG:{b:"#163d8c",a:"#ff6b57",t:"#f3f7ff",m:"#a2bae8"},
+  IRE:{b:"#0f6b3e",a:"#b4f06a",t:"#f2fbf4",m:"#a3d6b3"},
+  SCO:{b:"#1a2859",a:"#6ec1ff",t:"#f3f6ff",m:"#a0b0d8"},
+  NED:{b:"#1b2438",a:"#ff7a1a",t:"#fff7f2",m:"#ceb3a1"},
+  ZIM:{b:"#6e161e",a:"#ffce3b",t:"#fff5f5",m:"#dfaab0"},
+  USA:{b:"#152952",a:"#ef476f",t:"#f4f7ff",m:"#9eb1d8"},
+  UAE:{b:"#1d2430",a:"#d4af37",t:"#f8f8fa",m:"#b8bfc9"},
+  NAM:{b:"#103468",a:"#e94f37",t:"#f3f7ff",m:"#9cb4d9"},
+  OMA:{b:"#7a1c1c",a:"#ffd166",t:"#fff6f5",m:"#e0b0aa"},
+  NEP:{b:"#192b68",a:"#e63946",t:"#f4f6ff",m:"#a2b2de"},
+  CAN:{b:"#8a1822",a:"#f8f9fa",t:"#fff5f6",m:"#e2b0b5"},
+  PNG:{b:"#1b191e",a:"#f2a900",t:"#fbf9f5",m:"#cbbba0"},
+  SGP:{b:"#8f1d2c",a:"#fff1f2",t:"#fff6f7",m:"#e3b1b8"},
+  THAI:{b:"#173068",a:"#e63946",t:"#f3f6ff",m:"#9db2dc"},
+  HK:{b:"#7c1d24",a:"#ffc857",t:"#fff5f6",m:"#dfb0b4"},
+  CSK:{b:"#f5c400",a:"#1b2a6b",t:"#1b1b1b",m:"#5b4f00"},
+  MI:{b:"#0a3a7a",a:"#4cc3ff",t:"#f2f8ff",m:"#8db6e8"},
+  RCB:{b:"#1c1c22",a:"#d92638",t:"#fff6f6",m:"#e2b59a"},
+  KKR:{b:"#2e1a47",a:"#f2c14e",t:"#f9f4ff",m:"#c4b0de"},
+  SRH:{b:"#1b1b1f",a:"#ff7a1a",t:"#fff7f1",m:"#d8b89e"},
+  RR:{b:"#1b2a6b",a:"#ea4c89",t:"#f9f4ff",m:"#c5b1de"},
+  DC:{b:"#14357a",a:"#e63946",t:"#f3f7ff",m:"#9eb5e0"},
+  PBKS:{b:"#8b1726",a:"#f5c451",t:"#fff5f6",m:"#e2b4ba"},
+  GT:{b:"#132238",a:"#d4af37",t:"#f4f7fc",m:"#a0b1cb"},
+  LSG:{b:"#0d4e6e",a:"#ff9f1c",t:"#f2faff",m:"#9bc6da"},
+};
+const ALIAS={RSA:"SA",NZL:"NZ",SRI:"SL",WIN:"WI",BGD:"BAN",IRL:"IRE",SCT:"SCO",NL:"NED",ZWE:"ZIM",NMB:"NAM",OMN:"OMA",NPL:"NEP",SIN:"SGP",THA:"THAI",HKG:"HK",DD:"DC",KXIP:"PBKS"};
+const getTheme=c=>{const k=(c||"").trim().toUpperCase();return TM[k]||TM[ALIAS[k]]||TM.IND};
+
+const SAMPLES=[
+  {matchId:"s0",name:"IND vs AUS • 2nd T20I (Sample)",matchType:"t20",bat:"IND",bow:"AUS",target:168,maxBalls:120,live:true,runs:142,wkts:3,balls:98,on:0,last:0,batters:["Kohli","Pant"],r:[58,34],b:[38,22],bowlers:["Starc","Cummins"],bo:[1,28,18,1,32,22],cur:["1","4"],prev:["0","1","6","1","0","4"],statusText:"IND need 26 runs in 22 balls",score:[{inning:"AUS",r:167,w:6,o:20},{inning:"IND",r:142,w:3,o:16.2}]},
+  {matchId:"s1",name:"MI vs CSK • IPL Classic (Sample)",matchType:"t20",bat:"MI",bow:"CSK",target:176,maxBalls:120,live:true,runs:128,wkts:4,balls:84,on:1,last:1,batters:["Rohit","Surya"],r:[45,52],b:[30,26],bowlers:["Jadeja","Pathirana"],bo:[2,24,18,1,29,18],cur:["4","1","6"],prev:["1","0","2","1","W","1"],statusText:"MI need 48 runs in 36 balls",score:[{inning:"CSK",r:175,w:5,o:20},{inning:"MI",r:128,w:4,o:14}]},
+  {matchId:"s2",name:"RCB vs KKR • IPL (Sample)",matchType:"t20",bat:"RCB",bow:"KKR",target:0,maxBalls:120,live:true,runs:154,wkts:3,balls:96,on:0,last:0,batters:["Kohli","Patidar"],r:[64,41],b:[42,21],bowlers:["Narine","Starc"],bo:[1,19,18,1,34,18],cur:["6","2"],prev:["1","1","4","0","2","1"],statusText:"1st Innings • CRR 9.63",score:[{inning:"RCB",r:154,w:3,o:16}]},
+  {matchId:"s3",name:"SRH vs RR • IPL (Sample)",matchType:"t20",bat:"SRH",bow:"RR",target:0,maxBalls:120,live:true,runs:136,wkts:4,balls:90,on:0,last:1,batters:["Head","Klaasen"],r:[48,39],b:[33,24],bowlers:["Boult","Chahal"],bo:[2,27,18,1,31,18],cur:["0","4","1"],prev:["2","1","0","4","1","0"],statusText:"1st Innings • CRR 9.07",score:[{inning:"SRH",r:136,w:4,o:15}]},
+  {matchId:"s4",name:"SA vs ENG • 3rd T20I (Sample)",matchType:"t20",bat:"SA",bow:"ENG",target:149,maxBalls:120,live:true,runs:112,wkts:2,balls:78,on:0,last:0,batters:["Markram","Stubbs"],r:[51,43],b:[39,31],bowlers:["Archer","Wood"],bo:[1,25,18,1,29,18],cur:["1","1","4"],prev:["0","2","1","0","6","1"],statusText:"SA need 37 runs in 42 balls",score:[{inning:"ENG",r:148,w:7,o:20},{inning:"SA",r:112,w:2,o:13}]},
+];
+
+let useLive = true;
+let matches = [];
+let pool = [];
+let wIdx = 0;
+let pinnedId = null;
+let currentScore = SAMPLES[0];
+let activeTab = "live";
+
+const ovFmt = b => Math.floor(b/6)+"."+(b%6);
+const chips = a => '<div class="c">'+a.map(o=>'<span class="'+(o==="W"?"bw":o==="4"||o==="6"?"bh":"")+'">'+o+"</span>").join("")+"</div>";
+
+function renderWidget(){
+  const s = currentScore;
+  const th = getTheme(s.bat);
+  const el = $("w");
+  el.style.setProperty("--wb", th.b);
+  el.style.setProperty("--wa", th.a);
+  el.style.setProperty("--wt", th.t);
+  el.style.setProperty("--wm", th.m);
+
+  const chase = s.target > 0;
+  const need = s.target - s.runs;
+  const left = s.maxBalls > 0 ? Math.max(0, s.maxBalls - s.balls) : 0;
+  const won = chase && need <= 0;
+  const live = s.live && !won && !s.ended;
+  const crr = s.balls ? (s.runs/(s.balls/6)) : 0;
+  const big = !live ? (chase ? (won ? s.bat+" won" : s.bow+" won") : "Final") : (chase ? "Need "+need : (s.maxBalls ? "CRR "+crr.toFixed(2) : "Live"));
+  const sub = !live ? (s.statusText||"") : (chase ? "from "+left+" balls" : (s.maxBalls ? "Proj "+Math.round(crr*(s.maxBalls/6)) : ""));
+  const pb = chase && live ? '<span class="pb"><i style="width:'+Math.min(100, s.runs/s.target*100)+'%"></i></span>' : "";
+  const isPinned = pinnedId && pinnedId === (s.matchId || s.id);
+  const ctrl = '<div class="controls">'
+    +'<button class="cbtn" id="wPrev" type="button" title="Previous match">‹</button>'
+    +'<button class="cbtn" id="wNext" type="button" title="Next match">›</button>'
+    +'<button class="cbtn'+(isPinned?' pin-on':'')+'" id="wPin" type="button" title="'+(isPinned?'Unpin match':'Pin match')+'">'+(isPinned?'★':'☆')+'</button>'
+    +'<button class="cbtn" id="wRef" type="button" title="Refresh">↻</button></div>';
+
+  const hasBat = (s.batters||[]).length > 0;
+  const hasBowl = (s.bowlers||[]).length > 0;
+  const mid = (hasBat||hasBowl) ? '<div class="two">'
+    +(hasBat ? '<div><em>Batting</em>'+s.batters.slice(0,2).map((n,i)=>'<div class="row"><b>'+n+(s.on===i?'*':'')+'</b><i>'+(s.r[i]||0)+' ('+(s.b[i]||0)+')</i></div>').join("")+'</div>' : '')
+    +(hasBowl ? '<div><em>Bowling</em>'+s.bowlers.slice(0,2).map((n,i)=>{const w=s.bo[i*3]||0,r=s.bo[i*3+1]||0,o=s.bo[i*3+2]||0;return '<div class="row bw'+(s.last===i?' cur':'')+'"><b>'+n+'</b><i>'+w+'-'+r+' ('+ovFmt(o)+')</i></div>'}).join("")+'</div>' : '')
+    +'</div><div class="sep">' : '<div>';
+
+  const curRow = (s.cur||[]).length
+    ? '<div class="f"><em>This over</em>'+chips(s.cur)+ctrl+'</div>'
+    : '<div class="f"><span class="st">'+(s.statusText||"")+'</span>'+ctrl+'</div>';
+  const prevRow = (s.prev||[]).length
+    ? '<div class="f"><em>Last over</em>'+chips(s.prev)+'<span class="st" style="text-align:right">'+s.prev.reduce((a,x)=>a+(x==="W"?0:+x),0)+' runs, '+s.prev.filter(x=>x==="W").length+' wkt</span></div>'
+    : '';
+
+  el.innerHTML = '<div class="band">'
+    +'<div class="tm"><span class="t on">'+s.bat+'</span><span class="vs">vs</span><span class="t">'+s.bow+'</span><span class="live">'+(live?'<i></i>Live':'Final')+'</span></div>'
+    +'<div class="sc">'+s.runs+'/'+s.wkts+'<span class="ob">('+ovFmt(s.balls)+' ov)</span></div>'
+    +'<div class="need"><b>'+big+'</b>'+(sub?'<span class="sm">'+sub+'</span>':'')+pb+'</div>'
+    +'</div><div class="body">'+mid+curRow+prevRow+'</div></div>';
+
+  $("widgetIdx").textContent = (pool.length ? (wIdx+1)+"/"+pool.length : "0/0");
+  $("pinLabel").textContent = isPinned ? "Pinned ★" : "Gallery • Unpinned";
+  $("wdots").innerHTML = pool.slice(0,10).map((_,i)=>'<button type="button" class="'+(i===wIdx?'on':'')+'" data-wi="'+i+'"></button>').join("");
+
+  $("wPrev").onclick = () => stepWidget(-1);
+  $("wNext").onclick = () => stepWidget(1);
+  $("wPin").onclick = () => {
+    const id = s.matchId || s.id;
+    pinnedId = (pinnedId === id) ? null : id;
+    renderWidget();
+    renderApp();
+  };
+  $("wRef").onclick = () => useLive ? selectWidgetMatch(wIdx, true) : bowlSample();
 }
-const chips=a=>'<div class="c">'+a.map(o=>'<span class="'+(o==="W"?"bw":o==="4"||o==="6"?"bh":"")+'">'+o+"</span>").join("")+"</div>";
-const rf=()=>'<button class="rf'+(spin?" spin":"")+'" type="button" aria-label="Refresh score"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>';
-function theme(){const t=TM[M[sel].bat];[["wb",t.b],["wa",t.a],["wt",t.t],["wm",t.m]].forEach(([k,v])=>$("w").style.setProperty("--"+k,v))}
-function render(){
-  const m=M[sel],sc=s.r+"/"+s.w,ov=Math.floor(s.b/6)+"."+s.b%6,left=120-s.b,chase=m.t>0,need=m.t-s.r;
-  const over=s.w>=10||left<=0,live=!over&&!(chase&&need<=0);
-  const crr=s.b?(s.r/(s.b/6)).toFixed(2):"0.00";
-  let big,sm="";
-  if(!live)big=chase?(need<=0?m.bat+" won":m.bow+" won"):"Innings over";
-  else if(chase){big="Need "+need;sm="from "+left+" balls"}
-  else{big="CRR "+crr;sm="Projected "+Math.round(crr*20)}
-  const pr=s.prev.reduce((a,o)=>a+(o==="W"?0:+o),0),pw=s.prev.filter(o=>o==="W").length;
-  const ps=s.prev.length?pr+" runs, "+pw+" wkt":"";
-  const bt=[0,1].map(i=>'<div class="row"><b>'+m.n[i]+(s.on===i?"*":"")+"</b><i>"+s.br[i]+" ("+s.bb[i]+")</i></div>").join("");
-  const bw=m.bw.map((n,i)=>{const B=s.bo[i];return '<div class="row bw'+(s.last===i?" cur":"")+'"><b>'+n+"</b><i>"+B.w+"-"+B.r+" ("+Math.floor(B.b/6)+"."+B.b%6+")</i></div>"}).join("");
-  const ovr=(l,a,x="")=>'<div class="f"><em>'+l+"</em>"+chips(a)+'<span class="rt">'+x+"</span></div>";
-  const tm='<span class="t on" aria-label="'+m.bat+', batting">'+m.bat+'</span><span class="vs">vs</span><span class="t">'+m.bow+'</span><span class="live">'+(live?'<i aria-hidden="true"></i>Live':"Final")+"</span>";
-  const pb=chase&&live?'<span class="pb"><i style="width:'+Math.min(100,s.r/m.t*100)+'%"></i></span>':"";
-  $("w").innerHTML='<div class="band"><div class="tm">'+tm+'</div><div class="sc">'+sc+'<span class="ob">('+ov+' ov)</span></div><div class="need"><b>'+big+"</b>"+(sm?'<span class="sm">'+sm+"</span>":"")+pb+'</div></div><div class="body"><div class="two"><div><em>Batting</em>'+bt+"</div><div><em>Bowling</em>"+bw+'</div></div><div class="sep">'+ovr("This over",s.cur,rf())+ovr("Last over",s.prev,ps)+"</div></div>";
+
+function bowlSample(){
+  const s = currentScore;
+  if (!s.live || s.wkts >= 10 || (s.maxBalls && s.balls >= s.maxBalls) || (s.target && s.runs >= s.target)) return;
+  if (s.cur.length === 6){ s.prev = s.cur; s.cur = []; }
+  const o = ["0","0","1","1","1","2","4","4","6","W"][Math.floor(Math.random()*10)];
+  const bi = Math.floor(s.balls/6)%2;
+  s.b[s.on]++; s.balls++; s.bo[bi*3+2]++; s.last = bi;
+  if (o === "W"){ s.wkts++; s.bo[bi*3]++; s.r[s.on]=0; s.b[s.on]=0; }
+  else { const n=+o; s.runs+=n; s.bo[bi*3+1]+=n; s.r[s.on]+=n; if (n%2) s.on=1-s.on; }
+  if (s.balls%6===0) s.on=1-s.on;
+  if (s.wkts>=10 || (s.maxBalls&&s.balls>=s.maxBalls) || (s.target&&s.runs>=s.target)) s.live=false;
+  renderWidget();
 }
-function pick(){$("pick").innerHTML=M.map((m,i)=>'<button type="button" data-i="'+i+'" aria-pressed="'+(i===sel)+'">'+m.bat+" vs "+m.bow+"</button>").join("")}
-$("pick").onclick=e=>{const b=e.target.closest("button");if(!b)return;sel=+b.dataset.i;s=init();theme();pick();render()};
-$("w").onclick=e=>{if(!e.target.closest(".rf"))return;spin=true;ball();render();setTimeout(()=>{spin=false},700)};
-s=init();theme();pick();render();setInterval(ball,4000);
+
+async function selectWidgetMatch(idx, forceFetch=false){
+  if (!pool.length) return;
+  wIdx = (idx % pool.length + pool.length) % pool.length;
+  const m = pool[wIdx];
+  if (!useLive || m.matchId){
+    currentScore = m;
+    renderWidget();
+    return;
+  }
+  const lastInn = (m.score||[])[m.score.length-1];
+  currentScore = {
+    matchId: m.id, bat: m.bat, bow: m.bow, target: (m.score||[]).length>=2 ? (m.score[0].r+1) : 0,
+    maxBalls: (m.matchType||"").includes("odi") ? 300 : ((m.matchType||"").includes("t20") ? 120 : 0),
+    live: m.live, ended: m.ended, statusText: m.status||"",
+    runs: lastInn ? lastInn.r : 0, wkts: lastInn ? lastInn.w : 0,
+    balls: lastInn ? Math.floor(lastInn.o)*6 + Math.round((lastInn.o-Math.floor(lastInn.o))*10) : 0,
+    batters:[], r:[], b:[], bowlers:[], bo:[], cur:[], prev:[]
+  };
+  renderWidget();
+  try {
+    const res = await fetch(WORKER_URL+"/score?matchId="+encodeURIComponent(m.id));
+    if (res.ok){
+      const d = await res.json();
+      if (!d.error){ currentScore = d; renderWidget(); }
+    }
+  } catch(_){}
+}
+
+function stepWidget(delta){
+  pinnedId = null;
+  selectWidgetMatch(wIdx + delta);
+  renderApp();
+}
+
+function renderApp(){
+  const liveList = matches.filter(m => m.live);
+  const recentList = matches.filter(m => !m.live);
+  const featured = liveList.length ? liveList : matches.slice(0,5);
+  $("appBadge").innerHTML = '<i></i>'+(useLive ? (liveList.length ? liveList.length+' LIVE' : 'LIVE API') : 'SAMPLE');
+  document.querySelector('[data-tab="live"]').textContent = 'Live ('+liveList.length+')';
+  document.querySelector('[data-tab="recent"]').textContent = 'Recent ('+recentList.length+')';
+  document.querySelector('[data-tab="all"]').textContent = 'All ('+matches.length+')';
+
+  $("carousel").innerHTML = featured.map(m => {
+    const id = m.id || m.matchId;
+    const th = getTheme(m.bat);
+    const sc = (m.score||[])[m.score.length-1];
+    const isP = pinnedId === id;
+    return '<div class="fcard" data-mid="'+id+'" style="background:'+th.b+';color:'+th.t+';--wa:'+th.a+';--wb:'+th.b+'">'
+      +'<div class="fcard-top" style="background:'+th.a+';color:'+th.b+'">'
+      +'<span><span class="pill" style="background:'+th.b+';color:'+th.a+'">'+m.bat+'</span> vs '+m.bow+'</span>'
+      +'<span>'+(m.live?'● Live':'Final')+'</span></div>'
+      +'<div class="fcard-body">'
+      +'<div class="fcard-score">'+(sc ? sc.r+'/'+sc.w+' ('+sc.o+' ov)' : m.bat+' vs '+m.bow)+'</div>'
+      +'<div class="fcard-sub">'+(m.status||m.statusText||m.name)+'</div>'
+      +'<div class="fcard-foot"><span style="font-size:11px;font-weight:700;opacity:.75">'+(m.matchType||'T20').toUpperCase()+'</span>'
+      +'<button class="pin-btn'+(isP?' on':'')+'" data-pin="'+id+'" type="button">'+(isP?'★ Pinned':'☆ Pin to Widget')+'</button></div>'
+      +'</div></div>';
+  }).join("");
+
+  const list = activeTab==="live" ? liveList : activeTab==="recent" ? recentList : matches;
+  if (!list.length){
+    $("matchList").innerHTML = '<div class="empty">No live matches right now. Switch to <b>Recent</b>, <b>All</b>, or <b>Sample</b> above.</div>';
+    return;
+  }
+  $("matchList").innerHTML = list.map(m => {
+    const id = m.id || m.matchId;
+    const th = getTheme(m.bat);
+    const isP = pinnedId === id;
+    const inns = (m.score||[]).map(s => '<div class="inn"><span>'+(s.inning||m.bat)+'</span><b>'+s.r+'/'+s.w+' ('+s.o+')</b></div>').join("")
+      || '<div class="inn"><span>'+m.bat+' vs '+m.bow+'</span><b>—</b></div>';
+    return '<div class="mcard" data-mid="'+id+'">'
+      +'<div class="mcard-head"><span class="dot" style="background:'+th.a+'"></span><span class="name">'+m.name+'</span><span class="tag '+(m.live?'live':'')+'">'+(m.live?'LIVE':(m.matchType||'').toUpperCase())+'</span></div>'
+      +inns
+      +'<div class="mcard-foot"><span class="'+(m.live?'live':'')+'">'+(m.status||m.statusText||m.venue||'')+'</span>'
+      +'<button class="pin-btn'+(isP?' on':'')+'" style="--wa:'+th.a+';--wb:'+th.b+'" data-pin="'+id+'" type="button">'+(isP?'★':'☆ Pin')+'</button></div>'
+      +'</div>';
+  }).join("");
+}
+
+async function openSheet(id){
+  const m = matches.find(x => (x.id||x.matchId)===id);
+  if (!m) return;
+  let sc = m.matchId ? m : null;
+  if (!sc){
+    try {
+      const r = await fetch(WORKER_URL+"/score?matchId="+encodeURIComponent(id));
+      if (r.ok) sc = await r.json();
+    } catch(_){}
+  }
+  const hasBat = sc && (sc.batters||[]).length;
+  const hasBowl = sc && (sc.bowlers||[]).length;
+  $("sheet").innerHTML = '<div style="font-size:12px;color:var(--mut)">'+m.name+'</div>'
+    +'<h2>'+m.bat+' vs '+m.bow+(m.live?' • <span style="color:var(--red)">LIVE</span>':'')+'</h2>'
+    +(sc ? '<div style="font:700 28px Barlow Condensed,sans-serif;color:var(--green)">'+sc.runs+'/'+sc.wkts+' ('+ovFmt(sc.balls)+' ov)</div>' : '')
+    +'<div style="font-size:13px;margin-top:4px">'+(sc?.statusText||m.status||'')+'</div>'
+    +(hasBat ? '<div class="tbl-h">Batting</div>'+sc.batters.map((n,i)=>'<div class="srow"><span>'+n+(sc.on===i?'*':'')+'</span><span>'+sc.r[i]+' ('+sc.b[i]+')</span></div>').join("") : '')
+    +(hasBowl ? '<div class="tbl-h">Bowling</div>'+sc.bowlers.map((n,i)=>'<div class="srow"><span>'+n+'</span><span>'+sc.bo[i*3]+'-'+sc.bo[i*3+1]+' ('+ovFmt(sc.bo[i*3+2])+')</span></div>').join("") : '')
+    +'<button class="cta" id="sheetPin" type="button">★ Pin to Home Widget</button>';
+  $("sheetBg").classList.add("open");
+  $("sheetPin").onclick = () => {
+    pinById(id);
+    $("sheetBg").classList.remove("open");
+  };
+}
+
+function pinById(id){
+  pinnedId = id;
+  const idx = pool.findIndex(m => (m.id||m.matchId)===id);
+  if (idx >= 0) selectWidgetMatch(idx);
+  else {
+    const m = matches.find(x => (x.id||x.matchId)===id);
+    if (m){ pool.unshift(m); selectWidgetMatch(0); }
+  }
+  renderApp();
+}
+
+async function loadData(){
+  $("btnLive").classList.toggle("on", useLive);
+  $("btnSample").classList.toggle("on", !useLive);
+  if (!useLive){
+    matches = SAMPLES.map(x => JSON.parse(JSON.stringify(x)));
+    pool = matches;
+    wIdx = 0;
+    $("dataState").textContent = "Sample Data (5 matches)";
+    selectWidgetMatch(0);
+    renderApp();
+    return;
+  }
+  $("dataState").textContent = "Fetching live data...";
+  try {
+    const res = await fetch(WORKER_URL+"/matches");
+    const data = await res.json();
+    matches = data.matches || [];
+    pool = matches.filter(m => m.live);
+    if (!pool.length) pool = matches;
+    $("dataState").textContent = matches.length+" matches from Worker";
+    selectWidgetMatch(0);
+    renderApp();
+  } catch(_){
+    useLive = false;
+    $("dataState").textContent = "Offline — switched to Sample";
+    loadData();
+  }
+}
+
+$("btnLive").onclick = () => { useLive = true; pinnedId = null; loadData(); };
+$("btnSample").onclick = () => { useLive = false; pinnedId = null; loadData(); };
+$("btnReload").onclick = () => loadData();
+$("wdots").onclick = e => { const b = e.target.closest("button"); if (b) { pinnedId = null; selectWidgetMatch(+b.dataset.wi); renderApp(); } };
+$("sheetBg").onclick = e => { if (e.target.id==="sheetBg") $("sheetBg").classList.remove("open"); };
+document.querySelector(".tabs").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  activeTab = b.dataset.tab;
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x===b));
+  renderApp();
+};
+document.body.addEventListener("click", e => {
+  const p = e.target.closest("[data-pin]");
+  if (p){ e.stopPropagation(); pinById(p.dataset.pin); return; }
+  const c = e.target.closest("[data-mid]");
+  if (c){ openSheet(c.dataset.mid); }
+});
+
+loadData();
 </script>
 </body>
 </html>

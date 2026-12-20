@@ -157,21 +157,25 @@ private fun OverRow(th: TeamTheme, label: String, balls: List<String>, trailing:
 }
 
 @Composable
-private fun CircleBtn(th: TeamTheme, label: String, action: androidx.glance.action.Action) {
+private fun CircleBtn(th: TeamTheme, label: String, action: androidx.glance.action.Action, active: Boolean = false) {
+    val bg = if (active) th.a else th.t.copy(alpha = 0.14f)
+    val fg = if (active) th.b else th.t
     Box(
-        GlanceModifier.size(28.dp).background(th.t.copy(alpha = 0.14f)).cornerRadius(14.dp)
+        GlanceModifier.size(28.dp).background(bg).cornerRadius(14.dp)
             .clickable(action),
         contentAlignment = Alignment.Center,
-    ) { Text(label, style = ts(th.t, 15, true)) }
+    ) { Text(label, style = ts(fg, 14, true)) }
 }
 
 @Composable
-private fun WidgetControls(th: TeamTheme) {
+private fun WidgetControls(th: TeamTheme, isPinned: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         CircleBtn(th, "‹", actionRunCallback<PrevMatch>())
-        Spacer(GlanceModifier.width(6.dp))
+        Spacer(GlanceModifier.width(5.dp))
         CircleBtn(th, "›", actionRunCallback<NextMatch>())
-        Spacer(GlanceModifier.width(6.dp))
+        Spacer(GlanceModifier.width(5.dp))
+        CircleBtn(th, if (isPinned) "★" else "☆", actionRunCallback<PinMatch>(), active = isPinned)
+        Spacer(GlanceModifier.width(5.dp))
         CircleBtn(th, "↻", actionRunCallback<Refresh>())
     }
 }
@@ -181,6 +185,7 @@ class CricketWidget : GlanceAppWidget() {
         provideContent {
             val prefs = currentState<Preferences>()
             val s = LiveScore.fromJsonString(prefs[SCORE_JSON_KEY])
+            val isPinned = (prefs[MODE_KEY] ?: "auto") == "match"
             val err = prefs[ERROR_KEY]
             val th = themeForTeam(s.bat)
 
@@ -281,7 +286,7 @@ class CricketWidget : GlanceAppWidget() {
 
                     if (s.cur.isNotEmpty()) {
                         OverRow(th, "This over", s.cur) {
-                            WidgetControls(th)
+                            WidgetControls(th, isPinned)
                         }
                     } else {
                         Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -290,7 +295,7 @@ class CricketWidget : GlanceAppWidget() {
                             } else {
                                 Spacer(GlanceModifier.defaultWeight())
                             }
-                            WidgetControls(th)
+                            WidgetControls(th, isPinned)
                         }
                     }
 
@@ -370,6 +375,24 @@ class PrevMatch : ActionCallback {
 class NextMatch : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         refreshWidget(context, glanceId, stepDelta = 1)
+    }
+}
+
+class PinMatch : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        updateAppWidgetState(context, glanceId) { prefs ->
+            val currentMode = prefs[MODE_KEY] ?: "auto"
+            val score = LiveScore.fromJsonString(prefs[SCORE_JSON_KEY])
+            if (currentMode == "match") {
+                prefs[MODE_KEY] = "auto"
+            } else {
+                prefs[MODE_KEY] = "match"
+                if (score.matchId.isNotBlank()) {
+                    prefs[MATCH_ID_KEY] = score.matchId
+                }
+            }
+        }
+        CricketWidget().update(context, glanceId)
     }
 }
 
