@@ -459,7 +459,7 @@ private fun FeaturedMatchCard(
     onClick: () -> Unit,
     onPin: () -> Unit,
 ) {
-    val th = TEAM_THEMES[match.bat] ?: DEFAULT_TEAM_THEME
+    val th = themeForTeam(match.bat)
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = th.b),
@@ -550,6 +550,14 @@ private fun CricbuzzMatchCard(
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val th = themeForTeam(match.bat)
+                Box(
+                    Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(th.a)
+                )
+                Spacer(Modifier.width(6.dp))
                 Text(
                     match.name,
                     color = CbMuted,

@@ -38,14 +38,87 @@ private val RED = Color(0xFFE5483F)
 
 class TeamTheme(val b: Color, val a: Color, val t: Color, val m: Color)
 val DEFAULT_TEAM_THEME = TeamTheme(Color(0xFF12306B), Color(0xFFFFB347), Color(0xFFF3F6FF), Color(0xFF9DB4E6))
+
+private val IND_THEME = TeamTheme(Color(0xFF12306B), Color(0xFFFFB347), Color(0xFFF3F6FF), Color(0xFF9DB4E6))
+private val AUS_THEME = TeamTheme(Color(0xFF0B5D3B), Color(0xFFFFCD00), Color(0xFFF7FBF0), Color(0xFFA9D4B9))
+private val ENG_THEME = TeamTheme(Color(0xFF14224D), Color(0xFFFF5C7A), Color(0xFFF4F5FB), Color(0xFF9AA6D0))
+private val PAK_THEME = TeamTheme(Color(0xFF0E5A2D), Color(0xFFB8F26B), Color(0xFFF2FBF2), Color(0xFF9FD3AD))
+private val SA_THEME = TeamTheme(Color(0xFF0B4F32), Color(0xFFF6C90E), Color(0xFFF2FBF5), Color(0xFFA2CFB6))
+private val NZ_THEME = TeamTheme(Color(0xFF151922), Color(0xFFE5EAF5), Color(0xFFF5F7FC), Color(0xFF9DA7BD))
+private val SL_THEME = TeamTheme(Color(0xFF102A6B), Color(0xFFF7C948), Color(0xFFF4F7FF), Color(0xFFA0B6E8))
+private val WI_THEME = TeamTheme(Color(0xFF5D1324), Color(0xFFF5B700), Color(0xFFFFF4F6), Color(0xFFDDA8B4))
+private val BAN_THEME = TeamTheme(Color(0xFF0D4E3A), Color(0xFFE63946), Color(0xFFF1FBF7), Color(0xFF9ACBB8))
+private val AFG_THEME = TeamTheme(Color(0xFF163D8C), Color(0xFFFF6B57), Color(0xFFF3F7FF), Color(0xFFA2BAE8))
+private val IRE_THEME = TeamTheme(Color(0xFF0F6B3E), Color(0xFFB4F06A), Color(0xFFF2FBF4), Color(0xFFA3D6B3))
+private val SCO_THEME = TeamTheme(Color(0xFF1A2859), Color(0xFF6EC1FF), Color(0xFFF3F6FF), Color(0xFFA0B0D8))
+private val NED_THEME = TeamTheme(Color(0xFF1B2438), Color(0xFFFF7A1A), Color(0xFFFFF7F2), Color(0xFFCEB3A1))
+private val ZIM_THEME = TeamTheme(Color(0xFF6E161E), Color(0xFFFFCE3B), Color(0xFFFFF5F5), Color(0xFFDFAAB0))
+private val USA_THEME = TeamTheme(Color(0xFF152952), Color(0xFFEF476F), Color(0xFFF4F7FF), Color(0xFF9EB1D8))
+private val UAE_THEME = TeamTheme(Color(0xFF1D2430), Color(0xFFD4AF37), Color(0xFFF8F8FA), Color(0xFFB8BFC9))
+private val NAM_THEME = TeamTheme(Color(0xFF103468), Color(0xFFE94F37), Color(0xFFF3F7FF), Color(0xFF9CB4D9))
+private val OMA_THEME = TeamTheme(Color(0xFF7A1C1C), Color(0xFFFFD166), Color(0xFFFFF6F5), Color(0xFFE0B0AA))
+private val NEP_THEME = TeamTheme(Color(0xFF192B68), Color(0xFFE63946), Color(0xFFF4F6FF), Color(0xFFA2B2DE))
+private val CAN_THEME = TeamTheme(Color(0xFF8A1822), Color(0xFFF8F9FA), Color(0xFFFFF5F6), Color(0xFFE2B0B5))
+private val PNG_THEME = TeamTheme(Color(0xFF1B191E), Color(0xFFF2A900), Color(0xFFFBF9F5), Color(0xFFCBBBA0))
+private val SGP_THEME = TeamTheme(Color(0xFF8F1D2C), Color(0xFFFFF1F2), Color(0xFFFFF6F7), Color(0xFFE3B1B8))
+private val THAI_THEME = TeamTheme(Color(0xFF173068), Color(0xFFE63946), Color(0xFFF3F6FF), Color(0xFF9DB2DC))
+private val HK_THEME = TeamTheme(Color(0xFF7C1D24), Color(0xFFFFC857), Color(0xFFFFF5F6), Color(0xFFDFB0B4))
+
+// IPL Teams
+private val CSK_THEME = TeamTheme(Color(0xFFF5C400), Color(0xFF1B2A6B), Color(0xFF1B1B1B), Color(0xFF5B4F00))
+private val MI_THEME = TeamTheme(Color(0xFF0A3A7A), Color(0xFF4CC3FF), Color(0xFFF2F8FF), Color(0xFF8DB6E8))
+private val RCB_THEME = TeamTheme(Color(0xFF1C1C22), Color(0xFFD92638), Color(0xFFFFF6F6), Color(0xFFE2B59A))
+private val KKR_THEME = TeamTheme(Color(0xFF2E1A47), Color(0xFFF2C14E), Color(0xFFF9F4FF), Color(0xFFC4B0DE))
+private val SRH_THEME = TeamTheme(Color(0xFF1B1B1F), Color(0xFFFF7A1A), Color(0xFFFFF7F1), Color(0xFFD8B89E))
+private val RR_THEME = TeamTheme(Color(0xFF1B2A6B), Color(0xFFEA4C89), Color(0xFFF9F4FF), Color(0xFFC5B1DE))
+private val DC_THEME = TeamTheme(Color(0xFF14357A), Color(0xFFE63946), Color(0xFFF3F7FF), Color(0xFF9EB5E0))
+private val PBKS_THEME = TeamTheme(Color(0xFF8B1726), Color(0xFFF5C451), Color(0xFFFFF5F6), Color(0xFFE2B4BA))
+private val GT_THEME = TeamTheme(Color(0xFF132238), Color(0xFFD4AF37), Color(0xFFF4F7FC), Color(0xFFA0B1CB))
+private val LSG_THEME = TeamTheme(Color(0xFF0D4E6E), Color(0xFFFF9F1C), Color(0xFFF2FAFF), Color(0xFF9BC6DA))
+
 val TEAM_THEMES = mapOf(
-    "IND" to DEFAULT_TEAM_THEME,
-    "AUS" to TeamTheme(Color(0xFF0B5D3B), Color(0xFFFFCD00), Color(0xFFF7FBF0), Color(0xFFA9D4B9)),
-    "CSK" to TeamTheme(Color(0xFFF5C400), Color(0xFF1B2A6B), Color(0xFF1B1B1B), Color(0xFF5B4F00)),
-    "MI" to TeamTheme(Color(0xFF0A3A7A), Color(0xFF4CC3FF), Color(0xFFF2F8FF), Color(0xFF8DB6E8)),
-    "ENG" to TeamTheme(Color(0xFF14224D), Color(0xFFFF5C7A), Color(0xFFF4F5FB), Color(0xFF9AA6D0)),
-    "PAK" to TeamTheme(Color(0xFF0E5A2D), Color(0xFFB8F26B), Color(0xFFF2FBF2), Color(0xFF9FD3AD)),
+    // Top 20+ International Teams (with common aliases)
+    "IND" to IND_THEME,
+    "AUS" to AUS_THEME,
+    "ENG" to ENG_THEME,
+    "PAK" to PAK_THEME,
+    "SA" to SA_THEME, "RSA" to SA_THEME,
+    "NZ" to NZ_THEME, "NZL" to NZ_THEME,
+    "SL" to SL_THEME, "SRI" to SL_THEME,
+    "WI" to WI_THEME, "WIN" to WI_THEME,
+    "BAN" to BAN_THEME, "BGD" to BAN_THEME,
+    "AFG" to AFG_THEME,
+    "IRE" to IRE_THEME, "IRL" to IRE_THEME,
+    "SCO" to SCO_THEME, "SCT" to SCO_THEME,
+    "NED" to NED_THEME, "NL" to NED_THEME,
+    "ZIM" to ZIM_THEME, "ZWE" to ZIM_THEME,
+    "USA" to USA_THEME,
+    "UAE" to UAE_THEME,
+    "NAM" to NAM_THEME, "NMB" to NAM_THEME,
+    "OMA" to OMA_THEME, "OMN" to OMA_THEME,
+    "NEP" to NEP_THEME, "NPL" to NEP_THEME,
+    "CAN" to CAN_THEME,
+    "PNG" to PNG_THEME,
+    "SGP" to SGP_THEME, "SIN" to SGP_THEME,
+    "THAI" to THAI_THEME, "THA" to THAI_THEME,
+    "HK" to HK_THEME, "HKG" to HK_THEME,
+    // IPL Teams
+    "CSK" to CSK_THEME,
+    "MI" to MI_THEME,
+    "RCB" to RCB_THEME,
+    "KKR" to KKR_THEME,
+    "SRH" to SRH_THEME,
+    "RR" to RR_THEME,
+    "DC" to DC_THEME, "DD" to DC_THEME,
+    "PBKS" to PBKS_THEME, "KXIP" to PBKS_THEME,
+    "GT" to GT_THEME,
+    "LSG" to LSG_THEME,
 )
+
+fun themeForTeam(code: String?): TeamTheme {
+    val key = code?.trim()?.uppercase() ?: return DEFAULT_TEAM_THEME
+    return TEAM_THEMES[key] ?: DEFAULT_TEAM_THEME
+}
 
 private fun cp(c: Color) = ColorProvider(c)
 private fun ts(c: Color, size: Int, bold: Boolean = false) =
@@ -109,7 +182,7 @@ class CricketWidget : GlanceAppWidget() {
             val prefs = currentState<Preferences>()
             val s = LiveScore.fromJsonString(prefs[SCORE_JSON_KEY])
             val err = prefs[ERROR_KEY]
-            val th = TEAM_THEMES[s.bat] ?: DEFAULT_TEAM_THEME
+            val th = themeForTeam(s.bat)
 
             val chase = s.target > 0
             val need = s.target - s.runs
