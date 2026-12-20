@@ -53,6 +53,7 @@ The `worker/` directory contains a TypeScript Cloudflare Worker that holds your 
 - `app/src/main/java/com/gokul/cricketwidget/CricketWidgetConfigureActivity.kt` — Per-widget live match & favorite team setup screen
 - `app/src/main/java/com/gokul/cricketwidget/MainActivity.kt` — App settings screen (Worker URL & sample-mode toggle)
 - `worker/src/index.ts` — Cloudflare Worker API proxy with 20s caching
-- `docs/index.html` — Static design preview (sample data only)
+- `docs/index.html` — Live web portal replica of the App & Widget Gallery (no API keys; Live + Sample toggle)
+- `BUILD_STORY.md` — Full engineering log of problems encountered, solutions, and API/quota optimizations
 - `.github/workflows/build-apk.yml` — Builds debug APK and updates the `latest` GitHub Release
 - `.github/workflows/pages.yml` — Deploys `docs/` to GitHub Pages
